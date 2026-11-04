@@ -2,8 +2,11 @@
 Tests for DataTest feedback messages.
 Tests all feedback keys from the data_test section of locale files.
 """
+import datetime
+
 import pytest
 import re
+from decimal import Decimal
 from unittest.mock import MagicMock
 from silmused.tests.DataTest import DataTest
 from silmused.tests.ViewDataTest import ViewDataTest
@@ -339,6 +342,45 @@ class TestDataTestFeedback:
         assert result['is_success'] is False
         assert result['message']['test_key'] == 'test_query_returned_more_rows_than_expected'
         assert result['message']['params']['unexpected_row_count'] == 2
+
+        assert_feedback_translates_in_all_locales(result)
+
+    def test_expected_float_matches_decimal_actual_value(self, mock_cursor, data_test_class):
+        """A float expected value must match a Decimal returned by the database."""
+        mock_cursor.fetchall.return_value = [(Decimal('144.4'),)]
+
+        test = data_test_class(
+            name='orders',
+            column_name='total',
+            where="id = 1",
+            expected_value=144.4,
+            title='expected_value_should_exist_positive_feedback',
+            points=10,
+            debug='ALL'
+        )
+
+        result = test.run(mock_cursor)
+        assert result['is_success'] is True
+        assert result['message']['test_key'] == 'expected_value_should_exist_positive_feedback'
+        assert result['message']['params']['expected_value'] == 144.4
+
+        assert_feedback_translates_in_all_locales(result)
+
+    def test_expected_float_does_not_match_different_decimal(self, mock_cursor, data_test_class):
+        mock_cursor.fetchall.return_value = [(Decimal('144.5'),)]
+
+        test = data_test_class(
+            name='orders',
+            column_name='total',
+            where="id = 1",
+            expected_value=144.4,
+            title='expected_value_should_exist_negative_feedback',
+            points=10
+        )
+
+        result = test.run(mock_cursor)
+        assert result['is_success'] is False
+        assert result['message']['test_key'] == 'expected_value_should_exist_negative_feedback'
 
         assert_feedback_translates_in_all_locales(result)
 
@@ -1228,7 +1270,7 @@ class TestDataTestFeedback:
     def test_column_resolvers_use_fallbacks(self, mock_cursor, data_test_class):
         mock_cursor.fetchall.side_effect = [
             [("id",1), ("synnkuupaev",2), ("synnikoht",3)],
-            [("1990-01-01",)]
+            [(datetime.date.fromisoformat("1990-01-01"),)]
         ]
 
         test = data_test_class(
@@ -1516,7 +1558,7 @@ class TestDataTestFeedback:
 
             # Actual DataTest query
             [
-                ("1990-01-01",)
+                (datetime.date.fromisoformat("1990-01-01"),)
             ]
         ]
 

@@ -1,4 +1,5 @@
-from datetime import time
+from datetime import date, datetime, time
+from decimal import Decimal
 
 
 def list_to_string(array):
@@ -10,10 +11,22 @@ def list_to_string(array):
 def normalize_expected_value(value):
     if value == "NULL" or value == "None":
         return
+    if isinstance(value, float):
+        return Decimal(str(value))
     if isinstance(value, str):
         try:
             # if expected value is in format '00:02:36'
             return time.fromisoformat(value)
+        except ValueError:
+            pass
+        try:
+            # if expected value is in format '2015-05-23'
+            return date.fromisoformat(value)
+        except ValueError:
+            pass
+        try:
+            # if expected value is in format '2015-05-23 10:00:00'
+            return datetime.fromisoformat(value)
         except ValueError:
             pass
     return value

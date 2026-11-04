@@ -450,6 +450,7 @@ class DataTest(TestDefinition):
             if self.join is not None: print(f"join: {self.join}")
             if self.description is not None: print(f"description: {self.description}")
             if self.expected_value is not None: print(f"expected_value: {self.expected_value}")
+            if self.expected_value is not None: print(f"normalized_expected_value: {normalize_expected_value(self.expected_value)}")
             if self.expected_count is not None: print(f"expected_count: {self.expected_count}")
             if self.expected_value_query is not None: print(f"expected_value_query: {self.expected_value_query}")
             if self.expected_value_query is not None: print(
