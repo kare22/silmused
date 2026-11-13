@@ -7,6 +7,7 @@ import re
 class DataTest(TestDefinition):
     test_type = "table_data_test"
     name_parameter = "table_name"
+    supports_test_id_order = False
 
     def __init__(self, name, title=None, column_name=None, should_exist=True, where=None, join=None, description=None,
                  expected_value=None, expected_value_query=None, isView=False, column_resolvers=None,
@@ -431,7 +432,7 @@ class DataTest(TestDefinition):
 
     def _apply_test_id_order(self, query):
         # query_test rows carry a serial test_id that reflects the submission's result order
-        if self.check_order and self.test_type == "query_data_test":
+        if self.check_order and self.supports_test_id_order:
             return f"{query} ORDER BY test_id"
         return query
 
