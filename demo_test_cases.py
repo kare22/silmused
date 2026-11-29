@@ -8,7 +8,7 @@ from silmused.tests.FunctionTest import FunctionTest
 from silmused.tests.IndexTest import IndexTest
 from silmused.tests.ProcedureTest import ProcedureTest
 from silmused.tests.TriggerTest import TriggerTest
-from silmused.tests.ViewTest import ViewTest
+from silmused.tests.ViewStructureTest import ViewStructureTest
 
 """
 ChecksLayer(

@@ -7,7 +7,7 @@ from .tests.FunctionTest import FunctionTest
 from .tests.IndexTest import IndexTest
 from .tests.ProcedureTest import ProcedureTest
 from .tests.TriggerTest import TriggerTest
-from .tests.ViewTest import ViewTest
+from .tests.ViewStructureTest import ViewStructureTest
 import silmused.Runner
 
 __all__ = [

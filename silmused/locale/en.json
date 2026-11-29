@@ -149,24 +149,27 @@
 		"procedure_banned_elements_positive_feedback": "Correct, no banned element(s) '$required_elements' were used in procedure named '$procedure_name'",
 		"procedure_banned_elements_negative_feedback": "Wrong, banned element(s) '$required_elements' were used in procedure named '$procedure_name'"
 	},
-	"structure_test" : {
-		"expected_character_maximum_length_type_check_positive_feedback": "Correct, found character maximum length '$param1' in table '$param2' and column '$param3'",
-		"expected_character_maximum_length_type_check_negative_feedback": "Wrong, expected character maximum length '$param1', but got '$param2' in table '$param3' and column '$param4'",
-		"expected_type_check_positive_feedback": "Correct, found type '$param1' in table '$param2' and column '$param3'",
-		"expected_type_check_negative_feedback": "Wrong, expected type '$param1', but got '$param2' in table '$param3' and column '$param4'",
-		"expected_value_should_exist_positive_feedback": "Correct, expected '$param1'",
-		"expected_value_should_exist_negative_feedback": "Wrong, did not expect '$param1', expected '$param2'",
-		"expected_value_should_not_exist_positive_feedback": "Correct, did not want '$param1'",
-		"expected_value_should_not_exist_negative_feedback": "Wrong, '$param1' should not exist, expected '$param2'",
-		"table_should_exist_positive_feedback": "Correct, table '$param1' was found",
-		"table_should_exist_negative_feedback": "Wrong, expected to find table '$param1', but none were found",
-		"column_should_exist_positive_feedback": "Correct, column '$param1' found in table '$param2'",
-		"column_should_exist_negative_feedback": "Wrong, expected to find column '$param1', but none were found in table '$param2'",
-		"table_should_not_exist_positive_feedback": "Correct no table named '$param1' was found",
-		"table_should_not_exist_negative_feedback": "Wrong, expected to not find table '$param1'",
-		"column_should_not_exist_positive_feedback": "Correct no column named '$param1' found in table '$param2'",
-		"column_should_not_exist_negative_feedback": "Wrong, expected to not find column '$param1' in table '$param2'",
-		"custom_feedback": "'$param1'"
+	"table_structure_test": {
+		"structure_should_exist_positive_feedback": "Correct, table '$table_name' was found",
+		"structure_should_exist_negative_feedback": "Wrong, expected to find table '$table_name', but it was not found",
+		"structure_should_not_exist_positive_feedback": "Correct, table '$table_name' was not found",
+		"structure_should_not_exist_negative_feedback": "Wrong, expected table '$table_name' not to exist, but it was found",
+
+		"column_should_exist_positive_feedback": "Correct, column '$column_name' was found in table '$table_name'",
+		"column_should_exist_negative_feedback": "Wrong, expected to find column '$column_name' in table '$table_name', but it was not found",
+		"column_should_not_exist_positive_feedback": "Correct, column '$column_name' was not found in table '$table_name'",
+		"column_should_not_exist_negative_feedback": "Wrong, expected column '$column_name' not to exist in table '$table_name', but it was found",
+
+		"expected_character_maximum_length_type_check_positive_feedback": "Correct, column '$column_name' in table '$table_name' has the expected maximum character length of '$expected_character_maximum_length'",
+		"expected_character_maximum_length_type_check_negative_feedback": "Wrong, expected column '$column_name' in table '$table_name' to have a maximum character length of '$expected_character_maximum_length', but found '$actual_character_maximum_length'",
+
+		"expected_type_check_positive_feedback": "Correct, column '$column_name' in table '$table_name' has the expected data type '$expected_type'",
+		"expected_type_check_negative_feedback": "Wrong, expected column '$column_name' in table '$table_name' to have data type '$expected_type', but found '$actual_type'",
+
+		"expected_value_should_exist_positive_feedback": "Correct, the expected value '$expected_value' was found",
+		"expected_value_should_exist_negative_feedback": "Wrong, expected to find value '$expected_value', but found '$actual_value'",
+		"expected_value_should_not_exist_positive_feedback": "Correct, the forbidden value '$expected_value' was not found",
+		"expected_value_should_not_exist_negative_feedback": "Wrong, expected value '$expected_value' not to be present, but it was found"
 	},
 	"sys_fail": {
 		"undefined_column": "Cannot be tested, because column '$param1' does not exist",
@@ -304,6 +307,32 @@
 
 		"test_query_returned_no_rows": "Wrong, the test query returned no rows for view '$view_name', so the expected value '$expected_value' could not be checked",
 		"test_query_returned_more_rows_than_expected": "Wrong, expected the test query to return a single row, but '$unexpected_row_count' rows were returned."
-	}
+	},
+	"view_structure_test": {
+		"structure_should_exist_positive_feedback": "Correct, view '$view_name' was found",
+		"structure_should_exist_negative_feedback": "Wrong, expected to find view '$view_name', but it was not found",
+		"structure_should_not_exist_positive_feedback": "Correct, view '$view_name' was not found",
+		"structure_should_not_exist_negative_feedback": "Wrong, expected view '$view_name' not to exist, but it was found",
 
+		"column_should_exist_positive_feedback": "Correct, column '$column_name' was found in view '$view_name'",
+		"column_should_exist_negative_feedback": "Wrong, expected to find column '$column_name' in view '$view_name', but it was not found",
+		"column_should_not_exist_positive_feedback": "Correct, column '$column_name' was not found in view '$view_name'",
+		"column_should_not_exist_negative_feedback": "Wrong, expected column '$column_name' not to exist in view '$view_name', but it was found",
+
+		"expected_character_maximum_length_type_check_positive_feedback": "Correct, column '$column_name' in view '$view_name' has the expected maximum character length of '$expected_character_maximum_length'",
+		"expected_character_maximum_length_type_check_negative_feedback": "Wrong, expected column '$column_name' in view '$view_name' to have a maximum character length of '$expected_character_maximum_length', but found '$actual_character_maximum_length'",
+
+		"expected_type_check_positive_feedback": "Correct, column '$column_name' in view '$view_name' has the expected data type '$expected_type'",
+		"expected_type_check_negative_feedback": "Wrong, expected column '$column_name' in view '$view_name' to have data type '$expected_type', but found '$actual_type'",
+
+		"expected_value_should_exist_positive_feedback": "Correct, the expected value '$expected_value' was found",
+		"expected_value_should_exist_negative_feedback": "Wrong, expected to find value '$expected_value', but found '$actual_value'",
+		"expected_value_should_not_exist_positive_feedback": "Correct, the forbidden value '$expected_value' was not found",
+		"expected_value_should_not_exist_negative_feedback": "Wrong, expected value '$expected_value' not to be present, but it was found",
+
+		"required_elements_positive_feedback": "Correct, all required element(s) '$element' were used in view query named '$view_name'",
+		"required_elements_negative_feedback": "Wrong, not all required element(s) '$element' were used in view query named '$view_name'",
+		"banned_elements_positive_feedback": "Correct, no banned element(s) '$element' were used in view query named '$view_name'",
+		"banned_elements_negative_feedback": "Wrong, banned element(s) '$element' were used in view query named '$view_name'"
+	}
 }

@@ -135,7 +135,7 @@ These test classes inherit from `TestDefinition` and validate database structure
 - `ConstraintTest` - Tests table/column constraints
 - `FunctionTest` - Tests database functions
 - `ProcedureTest` - Tests stored procedures
-- `ViewTest` - Tests views and materialized views
+- `ViewStructureTest.py` - Tests views and materialized views
 - `IndexTest` - Tests database indexes
 - `TriggerTest` - Tests database triggers
 
@@ -255,7 +255,7 @@ Tests table data content using direct SQL queries.
 - Supports resolving expected column names with `column_resolvers`
 - Supports `debug` and `llm_check`
 
-**Note:** `DataTest.column_name` must be a string. List-based `column_name` checks are supported by structure-oriented tests such as `StructureTest`, `ViewTest`, and `QueryStructureTest`.
+**Note:** `DataTest.column_name` must be a string. List-based `column_name` checks are supported by structure-oriented tests such as `StructureTest`, `ViewStructureTest.py`, and `QueryStructureTest`.
 
 #### ViewDataTest
 
@@ -451,7 +451,7 @@ All test classes inherit common parameters from `TestDefinition`. The following 
 | `name`                              | string      | -       | **Yes** | All tests | Table/view/function/procedure/trigger/index name. Use lowercase names unless the underlying SQL object was created with quoted case-sensitive identifiers. |
 | `points`                            | int/float   | `0`     | No | All tests | Points awarded for this test. |
 | `title`                             | string      | `None`  | No | All tests | Test description shown in feedback. |
-| `column_name`                       | string/list | `None`  | No | Varies by test | Column name(s) to test. `DataTest`, `ViewDataTest`, and `QueryDataTest` accept a string only; `StructureTest`, `ViewTest`, and `QueryStructureTest` also accept lists. |
+| `column_name`                       | string/list | `None`  | No | Varies by test | Column name(s) to test. `DataTest`, `ViewDataTest`, and `QueryDataTest` accept a string only; `StructureTest`, `ViewStructureTest.py`, and `QueryStructureTest` also accept lists. |
 | `should_exist`                      | boolean     | `True`  | No | Most tests | Whether the tested result should exist. For `elements`, `True` means required elements and `False` means banned elements. |
 | `expected_value`                    | any         | `None`  | No | Data/query/function/view tests | Expected value; can be a single value, `'NULL'`, numeric range/list, or list of strings depending on the test type. |
 | `expected_value_query`              | string      | `None`  | No | `DataTest`, `ViewDataTest`, `QueryDataTest`, `FunctionTest` | SQL query executed before the assertion; the first result cell becomes `expected_value`. |
@@ -469,9 +469,9 @@ All test classes inherit common parameters from `TestDefinition`. The following 
 | `constraint_name`                   | string      | `None`  | No | `ConstraintTest` | Constraint name. |
 | `constraint_type`                   | string      | `None`  | No | `ConstraintTest` | Constraint type: `'PRIMARY KEY'`, `'FOREIGN KEY'`, `'UNIQUE'`, or `'CHECK'`. |
 | `number_of_parameters`              | int         | `None`  | No | `FunctionTest`, `ProcedureTest` | Expected number of function/procedure parameters. |
-| `isMaterialized`                    | boolean     | `False` | No | `ViewTest` | Whether the target view is materialized. Supports existence and column checks. |
+| `isMaterialized`                    | boolean     | `False` | No | `ViewStructureTest.py` | Whether the target view is materialized. Supports existence and column checks. |
 | `action_timing`                     | string      | `None`  | No | `TriggerTest` | Trigger action timing: `'BEFORE'` or `'AFTER'`. |
-| `elements`                          | str/list    | `None`  | No | `QueryStructureTest`, `ViewTest`, `FunctionTest`, `ProcedureTest` | Required or banned SQL/source fragments. Controlled by `should_exist`. |
+| `elements`                          | str/list    | `None`  | No | `QueryStructureTest`, `ViewStructureTest.py`, `FunctionTest`, `ProcedureTest` | Required or banned SQL/source fragments. Controlled by `should_exist`. |
 | `column_resolvers`                  | dict        | `None`  | No | `DataTest`, `ViewDataTest`, `QueryDataTest` | Maps each expected column name to fallback names, a regex pattern, and/or a 1-based column position. Resolution runs before the data query. |
 | `llm_check`                         | boolean     | `False` | No | Most `TestDefinition` tests | Pre-runs the generated query and fails if row existence contradicts `should_exist`. |
 | `debug`                             | string      | `None`  | No | Most tests, `ExecuteLayer` | Enables debug print output. Valid values are `'DEBUG'` and `'ALL'`. |
@@ -533,7 +533,7 @@ column_name='email'
 column_name=['email', 'username']  # Tests for multiple columns
 ```
 
-Multiple-column checks are intended for structure-style tests such as `StructureTest`, `ViewTest`, and `QueryStructureTest`. `DataTest`, `ViewDataTest`, and `QueryDataTest` require `column_name` to be a single string.
+Multiple-column checks are intended for structure-style tests such as `StructureTest`, `ViewStructureTest.py`, and `QueryStructureTest`. `DataTest`, `ViewDataTest`, and `QueryDataTest` require `column_name` to be a single string.
 
 #### Dynamic Expected Values
 
@@ -611,7 +611,7 @@ QueryStructureTest(
 )
 ```
 
-`elements` can be a string or list. Lists are checked item by item so feedback can identify the missing required elements or the banned elements that were found. `QueryStructureTest` checks the generated `query_view`, `ViewTest` checks view definitions, and `FunctionTest`/`ProcedureTest` check `pg_proc.prosrc`.
+`elements` can be a string or list. Lists are checked item by item so feedback can identify the missing required elements or the banned elements that were found. `QueryStructureTest` checks the generated `query_view`, `ViewStructureTest.py` checks view definitions, and `FunctionTest`/`ProcedureTest` check `pg_proc.prosrc`.
 
 #### Debug Mode
 
