@@ -4,6 +4,8 @@ Pytest configuration and fixtures for feedback tests.
 import pytest
 from unittest.mock import MagicMock, Mock
 
+from silmused.Translator import Translator
+
 
 @pytest.fixture
 def mock_cursor():
@@ -69,3 +71,22 @@ def sample_trigger_result():
         ('trg_users_updated', 'BEFORE UPDATE'),
     ]
 
+def assert_feedback_translates_in_all_locales(result):
+    translator = Translator()
+
+    for locale in translator.data.keys():
+        translator.set_locale(locale)
+
+        feedback = translator.translate(
+            result['message']['test_type'],
+            result['message']['test_key'],
+            **result['message']['params']
+        )
+
+        assert "not supported" not in feedback.lower()
+        assert "$" not in feedback, (
+            f"Unresolved parameter in locale '{locale}': {feedback}"
+        )
+@pytest.fixture
+def assert_translates():
+    return assert_feedback_translates_in_all_locales

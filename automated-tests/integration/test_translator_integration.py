@@ -87,7 +87,8 @@ class TestTranslatorIntegration:
             'trigger_test',
             'view_test',
             'index_test',
-            'sys_fail'
+            'sys_fail',
+            'view_data_test'
         ]
         
         for test_type in test_types:

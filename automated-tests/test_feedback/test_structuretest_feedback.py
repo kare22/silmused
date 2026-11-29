@@ -1,298 +1,1404 @@
 """
-Tests for StructureTest feedback messages.
-Tests all feedback keys from the structure_test section of locale files.
+Tests for StructureTest and its subclasses' feedback messages.
+
+Shared tests run against every structure test class via the structure_test_class
+fixture; element tests run against classes that support element checks.
 """
+
 import pytest
-from unittest.mock import MagicMock
+
+from silmused.Translator import Translator
 from silmused.tests.StructureTest import StructureTest
+from silmused.tests.ViewStructureTest import ViewStructureTest
 
 pytestmark = pytest.mark.ci
+
+
+@pytest.fixture(params=[StructureTest, ViewStructureTest])  # add QueryStructureTest after step 3
+def structure_test_class(request):
+    return request.param
+
+
+@pytest.fixture(params=[ViewStructureTest])  # add QueryStructureTest after step 3
+def element_test_class(request):
+    return request.param
+
 
 class TestStructureTestFeedback:
     """Tests for StructureTest feedback generation."""
 
-    def test_table_should_exist_positive_feedback(self, mock_cursor, sample_table_result):
-        """Test positive feedback when table exists."""
+    def test_structure_should_exist_positive_feedback(
+            self,
+            mock_cursor,
+            sample_table_result,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test positive feedback when the table exists."""
         mock_cursor.fetchall.return_value = sample_table_result
-        
-        test = StructureTest(
-            name='users',
-            title='table_should_exist_positive_feedback',
-            points=10
-        )
-        
-        result = test.run(mock_cursor)
-        assert result['is_success'] is True
-        assert result['message']['test_type'] == 'structure_test'
-        assert result['message']['test_key'] == 'table_should_exist_positive_feedback'
-        assert 'users' in result['message']['params']
 
-    def test_table_should_exist_negative_feedback(self, mock_cursor):
-        """Test negative feedback when table does not exist."""
+        test = structure_test_class(
+            name="users",
+            title="structure_should_exist_positive_feedback",
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is True
+        assert result["message"]["test_type"] == structure_test_class.test_type
+        assert result["message"]["test_key"] == "structure_should_exist_positive_feedback"
+        assert result['message']['params'][structure_test_class.name_parameter] == 'users'
+
+        assert_translates(result)
+
+    def test_structure_should_exist_negative_feedback(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test negative feedback when the table does not exist."""
         mock_cursor.fetchall.return_value = []
-        
-        test = StructureTest(
-            name='nonexistent',
-            title='table_should_exist_negative_feedback',
-            points=10
-        )
-        
-        result = test.run(mock_cursor)
-        assert result['is_success'] is False
-        assert result['message']['test_key'] == 'table_should_exist_negative_feedback'
-        assert 'nonexistent' in result['message']['params']
 
-    def test_column_should_exist_positive_feedback(self, mock_cursor, sample_table_result):
-        """Test positive feedback when column exists."""
-        mock_cursor.fetchall.return_value = [sample_table_result[0]]  # id column
-        
-        test = StructureTest(
-            name='users',
-            column_name='id',
-            title='column_should_exist_positive_feedback',
-            points=10
+        test = structure_test_class(
+            name="nonexistent",
+            title="structure_should_exist_negative_feedback",
+            points=10,
         )
-        
-        result = test.run(mock_cursor)
-        assert result['is_success'] is True
-        assert result['message']['test_key'] == 'column_should_exist_positive_feedback'
-        assert 'id' in result['message']['params']
-        assert 'users' in result['message']['params']
 
-    def test_column_should_exist_negative_feedback(self, mock_cursor):
-        """Test negative feedback when column does not exist."""
-        mock_cursor.fetchall.return_value = []
-        
-        test = StructureTest(
-            name='users',
-            column_name='nonexistent',
-            title='column_should_exist_negative_feedback',
-            points=10
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is False
+        assert result["message"]["test_type"] == structure_test_class.test_type
+        assert (
+                result["message"]["test_key"]
+                == "structure_should_exist_negative_feedback"
         )
-        
-        result = test.run(mock_cursor)
-        assert result['is_success'] is False
-        assert result['message']['test_key'] == 'column_should_exist_negative_feedback'
-        assert 'nonexistent' in result['message']['params']
+        assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "nonexistent",
+        }
 
-    def test_table_should_not_exist_positive_feedback(self, mock_cursor):
-        """Test positive feedback when table does not exist (should_not_exist)."""
-        mock_cursor.fetchall.return_value = []
-        
-        test = StructureTest(
-            name='deleted_table',
-            should_exist=False,
-            title='table_should_not_exist_positive_feedback',
-            points=10
-        )
-        
-        result = test.run(mock_cursor)
-        assert result['is_success'] is True
-        assert result['message']['test_key'] == 'table_should_not_exist_positive_feedback'
+        assert_translates(result)
 
-    def test_table_should_not_exist_negative_feedback(self, mock_cursor, sample_table_result):
-        """Test negative feedback when table exists (should_not_exist)."""
-        mock_cursor.fetchall.return_value = sample_table_result
-        
-        test = StructureTest(
-            name='users',
-            should_exist=False,
-            title='table_should_not_exist_negative_feedback',
-            points=10
-        )
-        
-        result = test.run(mock_cursor)
-        assert result['is_success'] is False
-        assert result['message']['test_key'] == 'table_should_not_exist_negative_feedback'
-
-    def test_column_should_not_exist_positive_feedback(self, mock_cursor):
-        """Test positive feedback when column does not exist (should_not_exist)."""
-        mock_cursor.fetchall.return_value = []
-        
-        test = StructureTest(
-            name='users',
-            column_name='deleted_column',
-            should_exist=False,
-            title='column_should_not_exist_positive_feedback',
-            points=10
-        )
-        
-        result = test.run(mock_cursor)
-        assert result['is_success'] is True
-        assert result['message']['test_key'] == 'column_should_not_exist_positive_feedback'
-
-    def test_column_should_not_exist_negative_feedback(self, mock_cursor, sample_table_result):
-        """Test negative feedback when column exists (should_not_exist)."""
+    def test_column_should_exist_positive_feedback(
+            self,
+            mock_cursor,
+            sample_table_result,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test positive feedback when the column exists."""
         mock_cursor.fetchall.return_value = [sample_table_result[0]]
-        
-        test = StructureTest(
-            name='users',
-            column_name='id',
+
+        test = structure_test_class(
+            name="users",
+            column_name="id",
+            title="column_should_exist_positive_feedback",
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is True
+        assert result["message"]["test_type"] == structure_test_class.test_type
+        assert (
+                result["message"]["test_key"]
+                == "column_should_exist_positive_feedback"
+        )
+        assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+            "column_name": "id",
+        }
+
+        assert_translates(result)
+
+    def test_column_should_exist_negative_feedback(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test negative feedback when the column does not exist."""
+        mock_cursor.fetchall.return_value = []
+
+        test = structure_test_class(
+            name="users",
+            column_name="nonexistent",
+            title="column_should_exist_negative_feedback",
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is False
+        assert result["message"]["test_type"] == structure_test_class.test_type
+        assert (
+                result["message"]["test_key"]
+                == "column_should_exist_negative_feedback"
+        )
+        assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+            "column_name": "nonexistent",
+        }
+
+        assert_translates(result)
+
+    def test_structure_should_not_exist_positive_feedback(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test positive feedback when the table should not and does not exist."""
+        mock_cursor.fetchall.return_value = []
+
+        test = structure_test_class(
+            name="deleted_table",
             should_exist=False,
-            title='column_should_not_exist_negative_feedback',
-            points=10
+            title="structure_should_not_exist_positive_feedback",
+            points=10,
         )
-        
-        result = test.run(mock_cursor)
-        assert result['is_success'] is False
-        assert result['message']['test_key'] == 'column_should_not_exist_negative_feedback'
 
-    def test_expected_type_check_positive_feedback(self, mock_cursor):
-        """Test positive feedback when column type matches expected type."""
-        # Result format: (table_name, column_name, ..., data_type, character_maximum_length, ...)
-        mock_cursor.fetchall.return_value = [
-            ('users', 'id', None, None, None, None, None, 'integer', None)
-        ]
-        
-        test = StructureTest(
-            name='users',
-            column_name='id',
-            expected_type='integer',
-            title='expected_type_check_positive_feedback',
-            points=10
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is True
+        assert result["message"]["test_type"] == structure_test_class.test_type
+        assert (
+                result["message"]["test_key"]
+                == "structure_should_not_exist_positive_feedback"
         )
-        
-        result = test.run(mock_cursor)
-        # Type check happens in test_type method, which returns None if correct
-        # So we need to check that no type error was returned
-        assert result is not None
-        # If type is wrong, test_type would return a response with negative feedback
-        # If correct, it continues to other checks
+        assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "deleted_table",
+        }
 
-    def test_expected_type_check_negative_feedback(self, mock_cursor):
-        """Test negative feedback when column type does not match."""
-        mock_cursor.fetchall.return_value = [
-            ('users', 'id', None, None, None, None, None, 'varchar', None)
-        ]
-        
-        test = StructureTest(
-            name='users',
-            column_name='id',
-            expected_type='integer',
-            title='expected_type_check_negative_feedback',
-            points=10
+        assert_translates(result)
+
+    def test_structure_should_not_exist_negative_feedback(
+            self,
+            mock_cursor,
+            sample_table_result,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test negative feedback when the table exists but should not."""
+        mock_cursor.fetchall.return_value = sample_table_result
+
+        test = structure_test_class(
+            name="users",
+            should_exist=False,
+            title="structure_should_not_exist_negative_feedback",
+            points=10,
         )
-        
-        result = test.run(mock_cursor)
-        assert result['is_success'] is False
-        assert result['message']['test_key'] == 'expected_type_check_negative_feedback'
-        assert 'integer' in result['message']['params']
-        assert 'varchar' in result['message']['params']
 
-    def test_expected_character_maximum_length_type_check_positive_feedback(self, mock_cursor):
-        """Test positive feedback when character max length matches."""
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is False
+        assert result["message"]["test_type"] == structure_test_class.test_type
+        assert (
+                result["message"]["test_key"]
+                == "structure_should_not_exist_negative_feedback"
+        )
+        assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+        }
+
+        assert_translates(result)
+
+    def test_column_should_not_exist_positive_feedback(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test positive feedback when the column should not and does not exist."""
+        mock_cursor.fetchall.return_value = []
+
+        test = structure_test_class(
+            name="users",
+            column_name="deleted_column",
+            should_exist=False,
+            title="column_should_not_exist_positive_feedback",
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is True
+        assert result["message"]["test_type"] == structure_test_class.test_type
+        assert (
+                result["message"]["test_key"]
+                == "column_should_not_exist_positive_feedback"
+        )
+        assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+            "column_name": "deleted_column",
+        }
+
+        assert_translates(result)
+
+    def test_column_should_not_exist_negative_feedback(
+            self,
+            mock_cursor,
+            sample_table_result,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test negative feedback when the column exists but should not."""
+        mock_cursor.fetchall.return_value = [sample_table_result[0]]
+
+        test = structure_test_class(
+            name="users",
+            column_name="id",
+            should_exist=False,
+            title="column_should_not_exist_negative_feedback",
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is False
+        assert result["message"]["test_type"] == structure_test_class.test_type
+        assert (
+                result["message"]["test_key"]
+                == "column_should_not_exist_negative_feedback"
+        )
+        assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+            "column_name": "id",
+        }
+
+        assert_translates(result)
+
+    def test_expected_type_check_positive_feedback(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test positive feedback when the column data type is correct."""
         mock_cursor.fetchall.return_value = [
-            ('users', 'name', None, None, None, None, None, 'character varying', 255)
+            (
+                "users",
+                "id",
+                None,
+                None,
+                None,
+                None,
+                None,
+                "integer",
+                None,
+            )
         ]
-        
-        test = StructureTest(
-            name='users',
-            column_name='name',
-            expected_type='varchar',
+
+        test = structure_test_class(
+            name="users",
+            column_name="id",
+            expected_type="integer",
+            title="expected_type_check_positive_feedback",
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is True
+        assert result["message"]["test_type"] == structure_test_class.test_type
+        assert (
+                result["message"]["test_key"]
+                == "expected_type_check_positive_feedback"
+        )
+        assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+            "column_name": "id",
+            "expected_type": "integer",
+        }
+
+        assert_translates(result)
+
+    def test_expected_type_check_negative_feedback(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test negative feedback when the column data type is incorrect."""
+        mock_cursor.fetchall.return_value = [
+            (
+                "users",
+                "id",
+                None,
+                None,
+                None,
+                None,
+                None,
+                "character varying",
+                None,
+            )
+        ]
+
+        test = structure_test_class(
+            name="users",
+            column_name="id",
+            expected_type="integer",
+            title="expected_type_check_negative_feedback",
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is False
+        assert result["message"]["test_type"] == structure_test_class.test_type
+        assert (
+                result["message"]["test_key"]
+                == "expected_type_check_negative_feedback"
+        )
+        assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+            "column_name": "id",
+            "expected_type": "integer",
+            "actual_type": "character varying",
+        }
+
+        assert_translates(result)
+
+    @pytest.mark.parametrize(
+        ("expected_type", "actual_type"),
+        [
+            ("float", "float"),
+            ("float", "double"),
+            ("float", "decimal"),
+            ("integer", "tinyint"),
+            ("integer", "smallint"),
+            ("integer", "mediumint"),
+            ("integer", "int"),
+            ("integer", "bigint"),
+            ("integer", "integer"),
+            ("text", "text"),
+            ("boolean", "boolean"),
+        ],
+    )
+    def test_equivalent_expected_types_positive_feedback(
+            self,
+            mock_cursor,
+            expected_type,
+            actual_type,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test each supported expected-type mapping."""
+        mock_cursor.fetchall.return_value = [
+            (
+                "users",
+                "value",
+                None,
+                None,
+                None,
+                None,
+                None,
+                actual_type,
+                None,
+            )
+        ]
+
+        test = structure_test_class(
+            name="users",
+            column_name="value",
+            expected_type=expected_type,
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is True
+        assert (
+                result["message"]["test_key"]
+                == "expected_type_check_positive_feedback"
+        )
+        assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+            "column_name": "value",
+            "expected_type": expected_type,
+        }
+
+        assert_translates(result)
+
+    def test_expected_character_maximum_length_positive_feedback(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test positive feedback when the maximum character length is correct."""
+        mock_cursor.fetchall.return_value = [
+            (
+                "users",
+                "name",
+                None,
+                None,
+                None,
+                None,
+                None,
+                "character varying",
+                255,
+            )
+        ]
+
+        test = structure_test_class(
+            name="users",
+            column_name="name",
+            expected_type="varchar",
             expected_character_maximum_length=255,
-            title='expected_character_maximum_length_type_check_positive_feedback',
-            points=10
+            title=(
+                "expected_character_maximum_length_"
+                "type_check_positive_feedback"
+            ),
+            points=10,
         )
-        
-        result = test.run(mock_cursor)
-        # If correct, no error response from test_type
-        assert result is not None
 
-    def test_expected_character_maximum_length_type_check_negative_feedback(self, mock_cursor):
-        """Test negative feedback when character max length does not match."""
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is True
+        assert result["message"]["test_type"] == structure_test_class.test_type
+        assert (
+                result["message"]["test_key"]
+                == "expected_character_maximum_length_type_check_positive_feedback"
+        )
+        assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+            "column_name": "name",
+            "expected_character_maximum_length": 255,
+        }
+
+        assert_translates(result)
+
+    def test_expected_character_maximum_length_negative_feedback(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test negative feedback when the maximum character length is incorrect."""
         mock_cursor.fetchall.return_value = [
-            ('users', 'name', None, None, None, None, None, 'character varying', 100)
+            (
+                "users",
+                "name",
+                None,
+                None,
+                None,
+                None,
+                None,
+                "character varying",
+                100,
+            )
         ]
-        
-        test = StructureTest(
-            name='users',
-            column_name='name',
-            expected_type='varchar',
-            expected_character_maximum_length=255,
-            title='expected_character_maximum_length_type_check_negative_feedback',
-            points=10
-        )
-        
-        result = test.run(mock_cursor)
-        assert result['is_success'] is False
-        assert result['message']['test_key'] == 'expected_character_maximum_length_type_check_negative_feedback'
-        assert 255 in result['message']['params']
-        assert 100 in result['message']['params']
 
-    def test_expected_value_should_exist_positive_feedback(self, mock_cursor):
-        """Test positive feedback when expected value matches."""
+        test = structure_test_class(
+            name="users",
+            column_name="name",
+            expected_type="varchar",
+            expected_character_maximum_length=255,
+            title=(
+                "expected_character_maximum_length_"
+                "type_check_negative_feedback"
+            ),
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is False
+        assert result["message"]["test_type"] == structure_test_class.test_type
+        assert (
+                result["message"]["test_key"]
+                == "expected_character_maximum_length_type_check_negative_feedback"
+        )
+        assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+            "column_name": "name",
+            "expected_character_maximum_length": 255,
+            "actual_character_maximum_length": 100,
+        }
+
+        assert_translates(result)
+
+    def test_varchar_expected_but_actual_type_is_incorrect(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test varchar feedback when the actual data type is not varchar."""
+        mock_cursor.fetchall.return_value = [
+            (
+                "users",
+                "name",
+                None,
+                None,
+                None,
+                None,
+                None,
+                "text",
+                None,
+            )
+        ]
+
+        test = structure_test_class(
+            name="users",
+            column_name="name",
+            expected_type="varchar",
+            expected_character_maximum_length=255,
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is False
+        assert (
+                result["message"]["test_key"]
+                == "expected_type_check_negative_feedback"
+        )
+        assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+            "column_name": "name",
+            "expected_type": "varchar",
+            "actual_type": "text",
+        }
+
+        assert_translates(result)
+
+    def test_expected_value_should_exist_positive_feedback(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test positive feedback when the expected value matches."""
         mock_cursor.fetchall.return_value = [(80,)]
-        
-        test = StructureTest(
-            name='users',
-            expected_value=80,
-            title='expected_value_should_exist_positive_feedback',
-            points=10
-        )
-        
-        result = test.run(mock_cursor)
-        assert result['is_success'] is True
-        assert result['message']['test_key'] == 'expected_value_should_exist_positive_feedback'
 
-    def test_expected_value_should_exist_negative_feedback(self, mock_cursor):
-        """Test negative feedback when expected value does not match."""
+        test = structure_test_class(
+            name="users",
+            arguments=["numeric_precision"],
+            expected_value=80,
+            title="expected_value_should_exist_positive_feedback",
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is True
+        assert result["message"]["test_type"] == structure_test_class.test_type
+        assert (
+                result["message"]["test_key"]
+                == "expected_value_should_exist_positive_feedback"
+        )
+        assert result["message"]["params"] == {
+            "expected_value": 80,
+            "actual_value": 80,
+        }
+
+        assert_translates(result)
+
+    def test_expected_value_should_exist_negative_feedback(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test negative feedback when the expected value does not match."""
         mock_cursor.fetchall.return_value = [(100,)]
-        
-        test = StructureTest(
-            name='users',
-            expected_value=80,
-            title='expected_value_should_exist_negative_feedback',
-            points=10
-        )
-        
-        result = test.run(mock_cursor)
-        assert result['is_success'] is False
-        assert result['message']['test_key'] == 'expected_value_should_exist_negative_feedback'
 
-    def test_expected_value_should_not_exist_positive_feedback(self, mock_cursor):
-        """Test positive feedback when expected value does not exist (should_not_exist)."""
-        mock_cursor.fetchall.return_value = [(100,)]  # Different value
-        
-        test = StructureTest(
-            name='users',
+        test = structure_test_class(
+            name="users",
+            arguments=["numeric_precision"],
+            expected_value=80,
+            title="expected_value_should_exist_negative_feedback",
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is False
+        assert result["message"]["test_type"] == structure_test_class.test_type
+        assert (
+                result["message"]["test_key"]
+                == "expected_value_should_exist_negative_feedback"
+        )
+        assert result["message"]["params"] == {
+            "expected_value": 80,
+            "actual_value": 100,
+        }
+
+        assert_translates(result)
+
+    def test_expected_value_should_exist_negative_feedback_no_rows(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test negative expected-value feedback when no rows are returned."""
+        mock_cursor.fetchall.return_value = []
+
+        test = structure_test_class(
+            name="users",
+            arguments=["numeric_precision"],
+            expected_value=80,
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is False
+        assert (
+                result["message"]["test_key"]
+                == "expected_value_should_exist_negative_feedback"
+        )
+        assert result["message"]["params"] == {
+            "expected_value": 80,
+            "actual_value": None,
+        }
+
+        assert_translates(result)
+
+    def test_expected_value_should_not_exist_positive_feedback(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test positive feedback when the forbidden value is not returned."""
+        mock_cursor.fetchall.return_value = [(100,)]
+
+        test = structure_test_class(
+            name="users",
+            arguments=["numeric_precision"],
             expected_value=80,
             should_exist=False,
-            title='expected_value_should_not_exist_positive_feedback',
-            points=10
+            title="expected_value_should_not_exist_positive_feedback",
+            points=10,
         )
-        
-        result = test.run(mock_cursor)
-        assert result['is_success'] is True
-        assert result['message']['test_key'] == 'expected_value_should_not_exist_positive_feedback'
 
-    def test_expected_value_should_not_exist_negative_feedback(self, mock_cursor):
-        """Test negative feedback when expected value exists (should_not_exist)."""
-        mock_cursor.fetchall.return_value = [(80,)]  # Same value
-        
-        test = StructureTest(
-            name='users',
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is True
+        assert result["message"]["test_type"] == structure_test_class.test_type
+        assert (
+                result["message"]["test_key"]
+                == "expected_value_should_not_exist_positive_feedback"
+        )
+        assert result["message"]["params"] == {
+            "expected_value": 80,
+            "actual_value": 100,
+        }
+
+        assert_translates(result)
+
+    def test_expected_value_should_not_exist_positive_feedback_no_rows(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test positive feedback when no structural value is returned."""
+        mock_cursor.fetchall.return_value = []
+
+        test = structure_test_class(
+            name="users",
+            arguments=["numeric_precision"],
             expected_value=80,
             should_exist=False,
-            title='expected_value_should_not_exist_negative_feedback',
-            points=10
+            points=10,
         )
-        
-        result = test.run(mock_cursor)
-        assert result['is_success'] is False
-        assert result['message']['test_key'] == 'expected_value_should_not_exist_negative_feedback'
 
-    def test_custom_feedback(self, mock_cursor, sample_table_result):
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is True
+        assert (
+                result["message"]["test_key"]
+                == "expected_value_should_not_exist_positive_feedback"
+        )
+        assert result["message"]["params"] == {
+            "expected_value": 80,
+            "actual_value": None,
+        }
+
+        assert_translates(result)
+
+    def test_expected_value_should_not_exist_negative_feedback(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test negative feedback when the forbidden value is returned."""
+        mock_cursor.fetchall.return_value = [(80,)]
+
+        test = structure_test_class(
+            name="users",
+            arguments=["numeric_precision"],
+            expected_value=80,
+            should_exist=False,
+            title="expected_value_should_not_exist_negative_feedback",
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is False
+        assert result["message"]["test_type"] == structure_test_class.test_type
+        assert (
+                result["message"]["test_key"]
+                == "expected_value_should_not_exist_negative_feedback"
+        )
+        assert result["message"]["params"] == {
+            "expected_value": 80,
+            "actual_value": 80,
+        }
+
+        assert_translates(result)
+
+    def test_custom_feedback(
+            self,
+            mock_cursor,
+            sample_table_result,
+            structure_test_class
+    ):
         """Test that custom feedback overrides default feedback."""
         mock_cursor.fetchall.return_value = sample_table_result
-        
-        test = StructureTest(
-            name='users',
-            custom_feedback='Custom structure test message',
-            title='custom_feedback',
-            points=10
-        )
-        
-        result = test.run(mock_cursor)
-        assert result['message']['test_key'] == 'custom_feedback'
-        assert 'Custom structure test message' in result['message']['params']
 
+        test = structure_test_class(
+            name="users",
+            custom_feedback="Custom structure test message",
+            title="custom_feedback",
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is True
+        assert result["message"]["test_key"] == "custom_feedback"
+        assert "Custom structure test message" in result["message"]["params"]
+
+    def test_unsupported_expected_type_raises_value_error(self):
+        """Test that an unsupported expected type raises a clear error."""
+        with pytest.raises(
+                ValueError,
+                match="Unsupported expected type: date",
+        ):
+            StructureTest(
+                name="users",
+                column_name="created_at",
+                expected_type="date",
+                points=10,
+            )
+
+    def test_expected_type_returns_existence_feedback_when_column_is_missing(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test that a missing column is reported before its data type is assessed."""
+        mock_cursor.fetchall.return_value = []
+
+        test = structure_test_class(
+            name="users",
+            column_name="missing_column",
+            expected_type="integer",
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is False
+        assert result["message"]["test_key"] == (
+            "column_should_exist_negative_feedback"
+        )
+        assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+            "column_name": "missing_column",
+        }
+
+        assert_translates(result)
+
+    def test_varchar_without_expected_length_positive_feedback(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test varchar type checking when no maximum length is required."""
+        mock_cursor.fetchall.return_value = [
+            (
+                "users",
+                "name",
+                None,
+                None,
+                None,
+                None,
+                None,
+                "character varying",
+                255,
+            )
+        ]
+
+        test = structure_test_class(
+            name="users",
+            column_name="name",
+            expected_type="varchar",
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is True
+        assert result["message"]["test_key"] == (
+            "expected_type_check_positive_feedback"
+        )
+        assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+            "column_name": "name",
+            "expected_type": "varchar",
+        }
+
+        assert_translates(result)
+
+    def test_varchar_wrong_type_reports_type_instead_of_length(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test that a wrong varchar type is reported before checking its length."""
+        mock_cursor.fetchall.return_value = [
+            (
+                "users",
+                "name",
+                None,
+                None,
+                None,
+                None,
+                None,
+                "text",
+                255,
+            )
+        ]
+
+        test = structure_test_class(
+            name="users",
+            column_name="name",
+            expected_type="varchar",
+            expected_character_maximum_length=255,
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is False
+        assert result["message"]["test_key"] == (
+            "expected_type_check_negative_feedback"
+        )
+        assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+            "column_name": "name",
+            "expected_type": "varchar",
+            "actual_type": "text",
+        }
+
+        assert_translates(result)
+
+    def test_integer_expected_but_numeric_type_returned(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test negative feedback when a numeric type is not an integer type."""
+        mock_cursor.fetchall.return_value = [
+            (
+                "users",
+                "score",
+                None,
+                None,
+                None,
+                None,
+                None,
+                "numeric",
+                None,
+            )
+        ]
+
+        test = structure_test_class(
+            name="users",
+            column_name="score",
+            expected_type="integer",
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is False
+        assert result["message"]["test_key"] == (
+            "expected_type_check_negative_feedback"
+        )
+        assert result["message"]["params"]["actual_type"] == "numeric"
+
+        assert_translates(result)
+
+    def test_expected_type_requires_column_name(self):
+        """Test that a data type cannot be checked without a column name."""
+        with pytest.raises(
+                ValueError,
+                match="column",
+        ):
+            StructureTest(
+                name="users",
+                expected_type="integer",
+            )
+
+    def test_column_name_must_be_string_or_list(self):
+        """Test validation of the column_name parameter."""
+        with pytest.raises(
+                AttributeError,
+                match=r"column_name.*list or string",
+        ):
+            StructureTest(
+                name="users",
+                column_name=123,
+            )
+
+    @pytest.mark.parametrize(
+        "unsupported_type",
+        [
+            "date",
+            "datetime",
+            "number",
+            "",
+        ],
+    )
+    def test_unsupported_expected_types_raise_value_error(
+            self,
+            unsupported_type,
+    ):
+        """Test multiple unsupported expected-type values."""
+        with pytest.raises(
+                ValueError,
+                match="Unsupported expected type",
+        ):
+            StructureTest(
+                name="users",
+                column_name="created_at",
+                expected_type=unsupported_type,
+            )
+
+    def test_builds_table_structure_query(self):
+        """Test query generation without a column restriction."""
+        test = StructureTest(name="users")
+
+        assert test.query == (
+            "SELECT * "
+            "FROM information_schema.columns "
+            "WHERE table_name = 'users'"
+        )
+
+    def test_builds_single_column_structure_query(self):
+        """Test query generation for one column."""
+        test = StructureTest(
+            name="users",
+            column_name="id",
+        )
+
+        assert test.query == (
+            "SELECT * "
+            "FROM information_schema.columns "
+            "WHERE table_name = 'users' "
+            "AND column_name = 'id'"
+        )
+
+    def test_builds_multiple_column_structure_query(self):
+        """Test query generation for multiple columns."""
+        test = StructureTest(
+            name="users",
+            column_name=["id", "name"],
+        )
+
+        assert test.query == (
+            "SELECT * "
+            "FROM information_schema.columns "
+            "WHERE table_name = 'users' "
+            "AND (column_name = 'id' OR column_name = 'name')"
+        )
+
+    def test_builds_query_with_selected_information_schema_fields(self):
+        """Test query generation with explicitly selected structure attributes."""
+        test = StructureTest(
+            name="users",
+            column_name="id",
+            arguments=["column_name", "data_type"],
+        )
+
+        assert test.query == (
+            "SELECT column_name, data_type "
+            "FROM information_schema.columns "
+            "WHERE table_name = 'users' "
+            "AND column_name = 'id'"
+        )
+
+    @pytest.mark.parametrize(
+        ("actual_value", "expected_value"),
+        [
+            (0, 0),
+            (False, False),
+            ("", ""),
+            ("integer", "integer"),
+        ],
+    )
+    def test_expected_value_supports_falsy_and_string_values(
+            self,
+            mock_cursor,
+            actual_value,
+            expected_value,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test expected-value comparisons with falsy and string values."""
+        mock_cursor.fetchall.return_value = [(actual_value,)]
+
+        test = structure_test_class(
+            name="users",
+            arguments=["column_default"],
+            expected_value=expected_value,
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is True
+        assert result["message"]["test_key"] == (
+            "expected_value_should_exist_positive_feedback"
+        )
+        assert result["message"]["params"] == {
+            "expected_value": expected_value,
+            "actual_value": actual_value,
+        }
+
+        assert_translates(result)
+
+    def test_expected_value_compares_types_strictly(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test that a numeric value does not equal its string representation."""
+        mock_cursor.fetchall.return_value = [("80",)]
+
+        test = structure_test_class(
+            name="users",
+            arguments=["numeric_precision"],
+            expected_value=80,
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is False
+        assert result["message"]["params"] == {
+            "expected_value": 80,
+            "actual_value": "80",
+        }
+
+        assert_translates(result)
+
+    def test_expected_value_only_assesses_first_returned_row(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """Document that expected-value assessment currently uses the first row."""
+        mock_cursor.fetchall.return_value = [
+            (80,),
+            (100,),
+        ]
+
+        test = structure_test_class(
+            name="users",
+            arguments=["numeric_precision"],
+            expected_value=80,
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is True
+        assert result["message"]["params"]["actual_value"] == 80
+
+        assert_translates(result)
+
+    def test_multiple_columns_exist_positive_feedback(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """Test positive feedback when every requested column exists."""
+        id_result = [
+            (
+                "users",
+                "id",
+                None,
+                None,
+                None,
+                None,
+                None,
+                "integer",
+                None,
+            )
+        ]
+        name_result = [
+            (
+                "users",
+                "name",
+                None,
+                None,
+                None,
+                None,
+                None,
+                "character varying",
+                255,
+            )
+        ]
+        combined_result = id_result + name_result
+
+        mock_cursor.fetchall.side_effect = [
+            id_result,
+            name_result,
+            combined_result,
+        ]
+
+        test = structure_test_class(
+            name="users",
+            column_name=["id", "name"],
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is True
+        assert result["message"]["test_key"] == (
+            "column_should_exist_positive_feedback"
+        )
+        assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+            "column_name": ["id", "name"],
+        }
+
+        assert_translates(result)
+
+    def test_multiple_columns_currently_passes_when_only_one_exists(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """Document current behavior when only one requested column exists."""
+        id_result = [
+            (
+                "users",
+                "id",
+                None,
+                None,
+                None,
+                None,
+                None,
+                "integer",
+                None,
+            )
+        ]
+
+        mock_cursor.fetchall.side_effect = [
+            id_result,
+            [],
+            id_result,
+        ]
+
+        test = structure_test_class(
+            name="users",
+            column_name=["id", "missing_column"],
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is True
+        assert result["message"]["params"]["column_name"] == ["id"]
+
+        assert_translates(result)
+
+    def test_all_locales_have_same_structure_test_feedback_keys(self):
+        translator = Translator()
+
+        locales = list(translator.data.keys())
+        reference_locale = "en"
+
+        for test_type in ["table_structure_test", "view_structure_test"]:
+            reference_keys = set(translator.data[reference_locale][test_type].keys())
+
+            for locale in locales:
+                locale_keys = set(translator.data[locale][test_type].keys())
+
+                assert locale_keys == reference_keys, (
+                    f"Locale '{locale}' has different feedback keys for '{test_type}'. "
+                    f"Missing: {reference_keys - locale_keys}. "
+                    f"Extra: {locale_keys - reference_keys}."
+                )
+
+
+class TestViewStructureTestQuery:
+    """View-specific query building."""
+
+    def test_view_query_is_restricted_to_views(self):
+        test = ViewStructureTest(name="user_view")
+
+        assert test.query == (
+            "SELECT * "
+            "FROM information_schema.columns "
+            "WHERE table_name = 'user_view' "
+            "AND EXISTS (SELECT 1 FROM information_schema.views where table_name = 'user_view')"
+        )
+
+    def test_view_column_query_is_restricted_to_views(self):
+        test = ViewStructureTest(name="user_view", column_name="id")
+
+        assert "EXISTS (SELECT 1 FROM information_schema.views" in test.query
+        assert test.query.endswith("AND column_name = 'id'")
+
+    def test_structure_test_does_not_support_elements(self):
+        with pytest.raises(ValueError, match="does not support element checks"):
+            StructureTest(name="users", elements=["JOIN"])
+
+
+class TestElementFeedback:
+    """Required and banned element checks (views, and queries after step 3)."""
+
+    ROW = [("user_view",)]
+
+    def test_required_elements_positive_feedback(
+            self,
+            mock_cursor,
+            element_test_class,
+            assert_translates
+    ):
+        """All required elements are present."""
+        mock_cursor.fetchall.side_effect = [self.ROW, self.ROW]
+
+        test = element_test_class(name="user_view", elements=["JOIN", "WHERE"], points=10)
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is True
+        assert result["message"]["test_type"] == element_test_class.test_type
+        assert result["message"]["test_key"] == "required_elements_positive_feedback"
+        assert result["message"]["params"] == {
+            element_test_class.name_parameter: "user_view",
+            "elements": ["JOIN", "WHERE"],
+        }
+
+        executed_queries = [call.args[0] for call in mock_cursor.execute.call_args_list]
+        assert len(executed_queries) == 2  # one query per element, nothing else
+        assert "ILIKE '%JOIN%'" in executed_queries[0]
+        assert "ILIKE '%WHERE%'" in executed_queries[1]
+
+        assert_translates(result)
+
+    def test_required_elements_negative_feedback_lists_only_missing(
+            self,
+            mock_cursor,
+            element_test_class,
+            assert_translates
+    ):
+        """Only the missing required element is reported."""
+        mock_cursor.fetchall.side_effect = [self.ROW, []]
+
+        test = element_test_class(name="user_view", elements=["JOIN", "WHERE"], points=10)
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is False
+        assert result["message"]["test_key"] == "required_elements_negative_feedback"
+        assert result["message"]["params"]["elements"] == ["WHERE"]
+
+        assert_translates(result)
+
+    def test_banned_elements_positive_feedback_when_absent(
+            self,
+            mock_cursor,
+            element_test_class,
+            assert_translates
+    ):
+        """No banned element is present. Regression: this used to fail."""
+        mock_cursor.fetchall.side_effect = [[], []]
+
+        test = element_test_class(
+            name="user_view",
+            elements=["UNION", "DISTINCT"],
+            should_exist=False,
+            points=10,
+        )
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is True
+        assert result["message"]["test_key"] == "banned_elements_positive_feedback"
+        assert result["message"]["params"]["elements"] == ["UNION", "DISTINCT"]
+
+        assert mock_cursor.execute.call_count == 2  # one query per element, nothing else
+
+        assert_translates(result)
+
+    def test_banned_elements_negative_feedback_lists_only_found(
+            self,
+            mock_cursor,
+            element_test_class,
+            assert_translates
+    ):
+        """Only the banned element that was found is reported."""
+        mock_cursor.fetchall.side_effect = [self.ROW, []]
+
+        test = element_test_class(
+            name="user_view",
+            elements=["UNION", "DISTINCT"],
+            should_exist=False,
+            points=10,
+        )
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is False
+        assert result["message"]["test_key"] == "banned_elements_negative_feedback"
+        assert result["message"]["params"]["elements"] == ["UNION"]
+
+        assert_translates(result)
+
+    @pytest.mark.parametrize("should_exist", [True, False])
+    def test_single_string_element_is_normalised_to_list(
+            self,
+            mock_cursor,
+            element_test_class,
+            should_exist,
+            assert_translates
+    ):
+        """A single string element is handled like a one-item list."""
+        rows = self.ROW if should_exist else []
+        mock_cursor.fetchall.side_effect = [rows]
+
+        test = element_test_class(
+            name="user_view",
+            elements="JOIN",
+            should_exist=should_exist,
+            points=10,
+        )
+        result = test.run(mock_cursor)
+
+        assert test.elements == ["JOIN"]
+        assert result["is_success"] is True
+        assert result["message"]["params"]["elements"] == ["JOIN"]
+
+        assert_translates(result)

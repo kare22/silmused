@@ -331,9 +331,9 @@
 		"expected_value_should_not_exist_positive_feedback": "Õige, leitud väärtus '$actual_value' ei võrdu keelatud väärtusega '$expected_value'",
 		"expected_value_should_not_exist_negative_feedback": "Vale, leiti keelatud väärtus '$expected_value'",
 
-		"view_required_elements_positive_feedback": "Õige, kõiki nõutud elemente '$element' on kasutatud vaate päringus nimega '$view_name'",
-		"view_required_elements_negative_feedback": "Vale, kõiki nõutud elemente '$element' ei ole kasutatud vaate päringus nimega '$view_name'",
-		"view_banned_elements_positive_feedback": "Õige, keelatud argumente '$element' ei ole kasutatud vaates '$view_name'",
-		"view_banned_elements_negative_feedback": "Vale, keelatud argumente '$element' on kasutatud vaates '$view_name'"
+		"required_elements_positive_feedback": "Õige, kõiki nõutud elemente '$elements' on kasutatud vaate päringus nimega '$view_name'",
+		"required_elements_negative_feedback": "Vale, kõiki nõutud elemente '$elements' ei ole kasutatud vaate päringus nimega '$view_name'",
+		"banned_elements_positive_feedback": "Õige, keelatud argumente '$elements' ei ole kasutatud vaates '$view_name'",
+		"banned_elements_negative_feedback": "Vale, keelatud argumente '$elements' on kasutatud vaates '$view_name'"
 	}
 }

@@ -15,56 +15,35 @@ class ViewStructureTest(StructureTest):
     def _object_condition(self, name):
         return f"table_name = '{name}' AND EXISTS (SELECT 1 FROM information_schema.views where table_name = '{name}')"
 
-    def _elements_query(self, elements, joiner):
+    def _find_problematic_elements(self, cursor):
+        """Return required elements that are missing, or banned elements that are used."""
         source, definition = self.element_source
-        conditions = f" {joiner} ".join(f"{definition} ILIKE '%{e}%'" for e in elements)
-        return f"SELECT * FROM {source} WHERE table_name = '{self.name}' AND ({conditions})"
-
-    def _check_separately_for_all_elements(self, cursor):
         problematic_elements = []
-        source, definition = self.element_source
 
         for element in self.elements:
-            query = (
-                "SELECT * "
-                f"FROM {source} "
+            cursor.execute(
+                f"SELECT 1 FROM {source} "
                 f"WHERE table_name = '{self.name}' "
                 f"AND {definition} ILIKE '%{element}%'"
             )
+            is_used = bool(cursor.fetchall())
 
-            cursor.execute(query)
-            result = cursor.fetchall()
-
-            if self.should_exist and not result:
-                problematic_elements.append(element)
-            elif not self.should_exist and result:
+            if is_used != self.should_exist:
                 problematic_elements.append(element)
 
-        if not problematic_elements:
-            if self.should_exist:
-                return self._elements_query(self.elements, "AND")
-            else:
-                return self._elements_query(self.elements, "OR")
-        else:
-            return self._elements_query(problematic_elements, "OR")
+        return problematic_elements
 
-    def _assess_elements(self, result):
-        elements_found = bool(result)
-
-        if self.should_exist:
-            assessment = elements_found
-            key = "view_required_elements"
-        else:
-            assessment = not elements_found
-            key = "view_banned_elements"
+    def _assess_elements(self, problematic_elements):
+        key = "required_elements" if self.should_exist else "banned_elements"
+        is_success = not problematic_elements
 
         params = {
             self.name_parameter: self.name,
-            "elements": self.elements,
+            "elements": self.elements if is_success else problematic_elements,
         }
 
         return super().response(
-            assessment,
+            is_success,
             {
                 "test_type": self.test_type,
                 "test_key": f"{key}_positive_feedback",

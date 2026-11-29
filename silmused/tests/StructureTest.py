@@ -63,8 +63,13 @@ class StructureTest(TestDefinition):
         self.elements = elements
 
     def execute(self, cursor):
-        if self.element_check_is_supported and isinstance(self.elements, list):
-            self.query = self._check_separately_for_all_elements(cursor)
+        if self.element_check_is_supported and self.elements is not None:
+            problematic_elements = self._find_problematic_elements(cursor)
+
+            if self.debug is not None:
+                self.debug_output(problematic_elements)
+
+            return self._assess_elements(problematic_elements)
 
         if isinstance(self.column_name, list):
             self.query = self._check_separately_for_all_columns(cursor)
@@ -74,9 +79,6 @@ class StructureTest(TestDefinition):
 
         if self.debug is not None:
             self.debug_output(result)
-
-        if self.element_check_is_supported and self.elements is not None:
-            return self._assess_elements(result)
 
         # Result Assessment
         if self.expected_value is None and self.expected_type is None:
@@ -341,10 +343,10 @@ class StructureTest(TestDefinition):
             'Parameter "column_name" must be a list or string'
         )
 
-    def _check_separately_for_all_elements(self, cursor):
-        raise NotImplementedError(f"{self.__class__.__name__} must implement _check_separately_for_all_elements()")
+    def _find_problematic_elements(self, cursor):
+        raise NotImplementedError(f"{self.__class__.__name__} must implement _find_problematic_elements()")
 
-    def _assess_elements(self, result):
+    def _assess_elements(self, problematic_elements):
         raise NotImplementedError(f"{self.__class__.__name__} must implement _assess_elements()")
 
     def debug_output(self, result):
