@@ -127,20 +127,36 @@ class StructureTest(TestDefinition):
         is_success = is_match if self.should_exist else not is_match
 
         params = {
+            self.name_parameter: self.name,
+            "property": self.arguments[0],
             "expected_value": self.expected_value,
             "actual_value": actual_value,
         }
 
+        if self.column_name is None:
+            if self.should_exist:
+                return super().response(
+                    is_success,
+                    self._feedback("expected_value_should_exist_positive_feedback", params),
+                    self._feedback("expected_value_should_exist_negative_feedback", params),
+                )
+            return super().response(
+                is_success,
+                self._feedback("expected_value_should_not_exist_positive_feedback", params),
+                self._feedback("expected_value_should_not_exist_negative_feedback", params),
+            )
+
+        params["column_name"] = self.column_name
         if self.should_exist:
             return super().response(
                 is_success,
-                self._feedback("expected_value_should_exist_positive_feedback", params),
-                self._feedback("expected_value_should_exist_negative_feedback", params),
+                self._feedback("column_expected_value_should_exist_positive_feedback", params),
+                self._feedback("column_expected_value_should_exist_negative_feedback", params),
             )
         return super().response(
             is_success,
-            self._feedback("expected_value_should_not_exist_positive_feedback", params),
-            self._feedback("expected_value_should_not_exist_negative_feedback", params),
+            self._feedback("column_expected_value_should_not_exist_positive_feedback", params),
+            self._feedback("column_expected_value_should_not_exist_negative_feedback", params),
         )
 
     def _assess_result_existence(self, result):

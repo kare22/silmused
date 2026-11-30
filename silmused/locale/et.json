@@ -167,10 +167,15 @@
 		"expected_character_maximum_length_type_check_positive_feedback": "Õige, tabeli '$table_name' veeru '$column_name' maksimaalne tähemärkide arv on oodatud '$expected_character_maximum_length'",
 		"expected_character_maximum_length_type_check_negative_feedback": "Vale, tabeli '$table_name' veeru '$column_name' maksimaalseks tähemärkide arvuks oodati '$expected_character_maximum_length', kuid leiti '$actual_character_maximum_length'",
 
-		"expected_value_should_exist_positive_feedback": "Õige, leiti oodatud väärtus '$expected_value'",
-		"expected_value_should_exist_negative_feedback": "Vale, oodati väärtust '$expected_value', kuid leiti '$actual_value'",
-		"expected_value_should_not_exist_positive_feedback": "Õige, leitud väärtus '$actual_value' ei võrdu keelatud väärtusega '$expected_value'",
-		"expected_value_should_not_exist_negative_feedback": "Vale, leiti keelatud väärtus '$expected_value'"
+		"expected_value_should_exist_positive_feedback": "Õige, leiti oodatud '$property' väärtus '$expected_value' tabelis '$table_name'",
+		"expected_value_should_exist_negative_feedback": "Vale, oodatud '$property' väärtust '$expected_value' ei leitud tabelis '$table_name', vaid leiti väärtus '$actual_value'",
+		"expected_value_should_not_exist_positive_feedback": "Õige, ei leitud '$property' väärtust '$expected_value' tabelis '$table_name'",
+		"expected_value_should_not_exist_negative_feedback": "Vale, leiti '$property' väärtus '$expected_value' tabelis '$table_name', aga poleks tohtinud",
+
+		"column_expected_value_should_exist_positive_feedback": "Õige, leiti oodatud '$property' väärtus '$expected_value' veeru '$column_name' tabelis '$table_name'",
+		"column_expected_value_should_exist_negative_feedback": "Vale, oodatud '$property' väärtust '$expected_value' ei leitud veeru '$column_name' tabelis '$table_name', vaid leiti väärtus '$actual_value'",
+		"column_expected_value_should_not_exist_positive_feedback": "Õige, ei leitud '$property' väärtust '$expected_value' veeru '$column_name' tabelis '$table_name'",
+		"column_expected_value_should_not_exist_negative_feedback": "Vale, leiti '$property' väärtus '$expected_value' veeru '$column_name' tabelis '$table_name', aga poleks tohtinud"
 	},
 	"sys_fail": {
 		"undefined_column": "Ei saa testida, sest veergu '$param1' ei ole olemas",
@@ -310,26 +315,31 @@
 		"test_query_returned_more_rows_than_expected": "Vale, kontrollpäring pidi tagastama ühe rea, kuid tagastas '$unexpected_row_count' rida."
 	},
 	"view_structure_test": {
-		"structure_should_exist_positive_feedback": "Õige, tabel '$view_name' on olemas",
-		"structure_should_exist_negative_feedback": "Vale, tabelit '$view_name' ei leitud",
-		"structure_should_not_exist_positive_feedback": "Õige, tabelit '$view_name' ei ole olemas",
-		"structure_should_not_exist_negative_feedback": "Vale, tabelit '$view_name' ei tohiks olemas olla, kuid see leiti",
+		"structure_should_exist_positive_feedback": "Õige, vaade '$view_name' on olemas",
+		"structure_should_exist_negative_feedback": "Vale, vaadet '$view_name' ei leitud",
+		"structure_should_not_exist_positive_feedback": "Õige, vaadet '$view_name' ei ole olemas",
+		"structure_should_not_exist_negative_feedback": "Vale, vaadet '$view_name' ei tohiks olemas olla, kuid see leiti",
 
-		"column_should_exist_positive_feedback": "Õige, veerg '$column_name' on tabelis '$view_name' olemas",
-		"column_should_exist_negative_feedback": "Vale, tabelist '$view_name' ei leitud veergu '$column_name'",
-		"column_should_not_exist_positive_feedback": "Õige, veergu '$column_name' ei ole tabelis '$view_name' olemas",
-		"column_should_not_exist_negative_feedback": "Vale, veergu '$column_name' ei tohiks tabelis '$view_name' olemas olla, kuid see leiti",
+		"column_should_exist_positive_feedback": "Õige, veerg '$column_name' on vaates '$view_name' olemas",
+		"column_should_exist_negative_feedback": "Vale, vaatest '$view_name' ei leitud veergu '$column_name'",
+		"column_should_not_exist_positive_feedback": "Õige, veergu '$column_name' ei ole vaates '$view_name' olemas",
+		"column_should_not_exist_negative_feedback": "Vale, veergu '$column_name' ei tohiks vaates '$view_name' olemas olla, kuid see leiti",
 
-		"expected_type_check_positive_feedback": "Õige, tabeli '$view_name' veerul '$column_name' on oodatud andmetüüp '$expected_type'",
-		"expected_type_check_negative_feedback": "Vale, tabeli '$view_name' veerul '$column_name' oodati andmetüüpi '$expected_type', kuid leiti '$actual_type'",
+		"expected_type_check_positive_feedback": "Õige, vaate '$view_name' veerul '$column_name' on oodatud andmetüüp '$expected_type'",
+		"expected_type_check_negative_feedback": "Vale, vaate '$view_name' veerul '$column_name' oodati andmetüüpi '$expected_type', kuid leiti '$actual_type'",
 
-		"expected_character_maximum_length_type_check_positive_feedback": "Õige, tabeli '$view_name' veeru '$column_name' maksimaalne tähemärkide arv on oodatud '$expected_character_maximum_length'",
-		"expected_character_maximum_length_type_check_negative_feedback": "Vale, tabeli '$view_name' veeru '$column_name' maksimaalseks tähemärkide arvuks oodati '$expected_character_maximum_length', kuid leiti '$actual_character_maximum_length'",
+		"expected_character_maximum_length_type_check_positive_feedback": "Õige, vaate '$view_name' veeru '$column_name' maksimaalne tähemärkide arv on oodatud '$expected_character_maximum_length'",
+		"expected_character_maximum_length_type_check_negative_feedback": "Vale, vaate '$view_name' veeru '$column_name' maksimaalseks tähemärkide arvuks oodati '$expected_character_maximum_length', kuid leiti '$actual_character_maximum_length'",
 
-		"expected_value_should_exist_positive_feedback": "Õige, leiti oodatud väärtus '$expected_value'",
-		"expected_value_should_exist_negative_feedback": "Vale, oodati väärtust '$expected_value', kuid leiti '$actual_value'",
-		"expected_value_should_not_exist_positive_feedback": "Õige, leitud väärtus '$actual_value' ei võrdu keelatud väärtusega '$expected_value'",
-		"expected_value_should_not_exist_negative_feedback": "Vale, leiti keelatud väärtus '$expected_value'",
+		"expected_value_should_exist_positive_feedback": "Õige, leiti oodatud '$property' väärtus '$expected_value' vaates '$view_name'",
+		"expected_value_should_exist_negative_feedback": "Vale, oodatud '$property' väärtust '$expected_value' ei leitud vaates '$view_name', vaid leiti väärtus '$actual_value'",
+		"expected_value_should_not_exist_positive_feedback": "Õige, ei leitud '$property' väärtust '$expected_value' vaates '$view_name'",
+		"expected_value_should_not_exist_negative_feedback": "Vale, leiti '$property' väärtus '$expected_value' vaates '$view_name', aga poleks tohtinud",
+
+		"column_expected_value_should_exist_positive_feedback": "Õige, leiti oodatud '$property' väärtus '$expected_value' veeru '$column_name' vaates '$view_name'",
+		"column_expected_value_should_exist_negative_feedback": "Vale, oodatud '$property' väärtust '$expected_value' ei leitud veeru '$column_name' vaates '$view_name', vaid leiti väärtus '$actual_value'",
+		"column_expected_value_should_not_exist_positive_feedback": "Õige, ei leitud '$property' väärtust '$expected_value' veeru '$column_name' vaates '$view_name'",
+		"column_expected_value_should_not_exist_negative_feedback": "Vale, leiti '$property' väärtus '$expected_value' veeru '$column_name' vaates '$view_name', aga poleks tohtinud",
 
 		"required_elements_positive_feedback": "Õige, kõiki nõutud elemente '$elements' on kasutatud vaate päringus nimega '$view_name'",
 		"required_elements_negative_feedback": "Vale, kõiki nõutud elemente '$elements' ei ole kasutatud vaate päringus nimega '$view_name'",

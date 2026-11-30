@@ -166,10 +166,15 @@
 		"expected_type_check_positive_feedback": "Correct, column '$column_name' in table '$table_name' has the expected data type '$expected_type'",
 		"expected_type_check_negative_feedback": "Wrong, expected column '$column_name' in table '$table_name' to have data type '$expected_type', but found '$actual_type'",
 
-		"expected_value_should_exist_positive_feedback": "Correct, the expected value '$expected_value' was found",
-		"expected_value_should_exist_negative_feedback": "Wrong, expected to find value '$expected_value', but found '$actual_value'",
-		"expected_value_should_not_exist_positive_feedback": "Correct, the forbidden value '$expected_value' was not found",
-		"expected_value_should_not_exist_negative_feedback": "Wrong, expected value '$expected_value' not to be present, but it was found"
+		"expected_value_should_exist_positive_feedback": "Correct, '$property' in table '$table_name' is '$expected_value'",
+		"expected_value_should_exist_negative_feedback": "Wrong, expected '$property' in table '$table_name' to be '$expected_value', but found '$actual_value'",
+		"expected_value_should_not_exist_positive_feedback": "Correct, '$property' in table '$table_name' is not '$expected_value'",
+		"expected_value_should_not_exist_negative_feedback": "Wrong, '$property' in table '$table_name' should not be '$expected_value'",
+
+		"column_expected_value_should_exist_positive_feedback": "Correct, '$property' of column '$column_name' in table '$table_name' is '$expected_value'",
+		"column_expected_value_should_exist_negative_feedback": "Wrong, expected '$property' of column '$column_name' in table '$table_name' to be '$expected_value', but found '$actual_value'",
+		"column_expected_value_should_not_exist_positive_feedback": "Correct, '$property' of column '$column_name' in table '$table_name' is not '$expected_value'",
+		"column_expected_value_should_not_exist_negative_feedback": "Wrong, '$property' of column '$column_name' in table '$table_name' should not be '$expected_value'"
 	},
 	"sys_fail": {
 		"undefined_column": "Cannot be tested, because column '$param1' does not exist",
@@ -325,10 +330,15 @@
 		"expected_type_check_positive_feedback": "Correct, column '$column_name' in view '$view_name' has the expected data type '$expected_type'",
 		"expected_type_check_negative_feedback": "Wrong, expected column '$column_name' in view '$view_name' to have data type '$expected_type', but found '$actual_type'",
 
-		"expected_value_should_exist_positive_feedback": "Correct, the expected value '$expected_value' was found",
-		"expected_value_should_exist_negative_feedback": "Wrong, expected to find value '$expected_value', but found '$actual_value'",
-		"expected_value_should_not_exist_positive_feedback": "Correct, the forbidden value '$expected_value' was not found",
-		"expected_value_should_not_exist_negative_feedback": "Wrong, expected value '$expected_value' not to be present, but it was found",
+		"expected_value_should_exist_positive_feedback": "Correct, '$property' in view '$view_name' is '$expected_value'",
+		"expected_value_should_exist_negative_feedback": "Wrong, expected '$property' in view '$view_name' to be '$expected_value', but found '$actual_value'",
+		"expected_value_should_not_exist_positive_feedback": "Correct, '$property' in view '$view_name' is not '$expected_value'",
+		"expected_value_should_not_exist_negative_feedback": "Wrong, '$property' in view '$view_name' should not be '$expected_value'",
+
+		"column_expected_value_should_exist_positive_feedback": "Correct, '$property' of column '$column_name' in view '$view_name' is '$expected_value'",
+		"column_expected_value_should_exist_negative_feedback": "Wrong, expected '$property' of column '$column_name' in view '$view_name' to be '$expected_value', but found '$actual_value'",
+		"column_expected_value_should_not_exist_positive_feedback": "Correct, '$property' of column '$column_name' in view '$view_name' is not '$expected_value'",
+		"column_expected_value_should_not_exist_negative_feedback": "Wrong, '$property' of column '$column_name' in view '$view_name' should not be '$expected_value'",
 
 		"required_elements_positive_feedback": "Correct, all required element(s) '$elements' were used in view query named '$view_name'",
 		"required_elements_negative_feedback": "Wrong, not all required element(s) '$elements' were used in view query named '$view_name'",

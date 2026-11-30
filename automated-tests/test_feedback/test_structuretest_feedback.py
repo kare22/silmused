@@ -564,6 +564,8 @@ class TestStructureTestFeedback:
                 == "expected_value_should_exist_positive_feedback"
         )
         assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+            "property": "numeric_precision",
             "expected_value": 80,
             "actual_value": 80,
         }
@@ -596,6 +598,8 @@ class TestStructureTestFeedback:
                 == "expected_value_should_exist_negative_feedback"
         )
         assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+            "property": "numeric_precision",
             "expected_value": 80,
             "actual_value": 100,
         }
@@ -626,6 +630,8 @@ class TestStructureTestFeedback:
                 == "expected_value_should_exist_negative_feedback"
         )
         assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+            "property": "numeric_precision",
             "expected_value": 80,
             "actual_value": None,
         }
@@ -659,6 +665,8 @@ class TestStructureTestFeedback:
                 == "expected_value_should_not_exist_positive_feedback"
         )
         assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+            "property": "numeric_precision",
             "expected_value": 80,
             "actual_value": 100,
         }
@@ -690,6 +698,8 @@ class TestStructureTestFeedback:
                 == "expected_value_should_not_exist_positive_feedback"
         )
         assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+            "property": "numeric_precision",
             "expected_value": 80,
             "actual_value": None,
         }
@@ -723,9 +733,83 @@ class TestStructureTestFeedback:
                 == "expected_value_should_not_exist_negative_feedback"
         )
         assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+            "property": "numeric_precision",
             "expected_value": 80,
             "actual_value": 80,
         }
+
+        assert_translates(result)
+
+    # Column-level expected values (column_name given) use the column_expected_value_* keys
+    @pytest.mark.parametrize(
+        ("should_exist", "actual_value", "is_success", "test_key"),
+        [
+            (True, "YES", True, "column_expected_value_should_exist_positive_feedback"),
+            (True, "NO", False, "column_expected_value_should_exist_negative_feedback"),
+            (False, "NO", True, "column_expected_value_should_not_exist_positive_feedback"),
+            (False, "YES", False, "column_expected_value_should_not_exist_negative_feedback"),
+        ],
+    )
+    def test_column_expected_value_feedback(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates,
+            should_exist,
+            actual_value,
+            is_success,
+            test_key
+    ):
+        """A column property (here is_nullable) is compared and the column is named in the feedback."""
+        mock_cursor.fetchall.return_value = [(actual_value,)]
+
+        test = structure_test_class(
+            name="users",
+            column_name="email",
+            arguments=["is_nullable"],
+            expected_value="YES",
+            should_exist=should_exist,
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is is_success
+        assert result["message"]["test_type"] == structure_test_class.test_type
+        assert result["message"]["test_key"] == test_key
+        assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+            "column_name": "email",
+            "property": "is_nullable",
+            "expected_value": "YES",
+            "actual_value": actual_value,
+        }
+
+        assert_translates(result)
+
+    def test_column_expected_value_no_rows_reports_none(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """A missing column gives actual_value None in the column feedback."""
+        mock_cursor.fetchall.return_value = []
+
+        test = structure_test_class(
+            name="users",
+            column_name="email",
+            arguments=["is_nullable"],
+            expected_value="YES",
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is False
+        assert result["message"]["test_key"] == "column_expected_value_should_exist_negative_feedback"
+        assert result["message"]["params"]["actual_value"] is None
 
         assert_translates(result)
 
@@ -1068,6 +1152,8 @@ class TestStructureTestFeedback:
             "expected_value_should_exist_positive_feedback"
         )
         assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+            "property": "column_default",
             "expected_value": expected_value,
             "actual_value": actual_value,
         }
@@ -1094,6 +1180,8 @@ class TestStructureTestFeedback:
 
         assert result["is_success"] is False
         assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+            "property": "numeric_precision",
             "expected_value": 80,
             "actual_value": "80",
         }
