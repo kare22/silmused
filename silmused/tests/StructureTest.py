@@ -8,17 +8,15 @@ class StructureTest(TestDefinition):
     element_source = None
 
     TYPE_MAPPING = {
-        "float": {"float", "double", "decimal"},
+        "float": {"float", "double precision", "real", "numeric"},
         "integer": {
-            "tinyint",
             "smallint",
-            "mediumint",
-            "int",
             "bigint",
             "integer",
         },
         "text": {"text"},
         "boolean": {"boolean"},
+        "varchar": {"character varying"},
     }
 
     def __init__(self, name, title=None, column_name=None, arguments=None, expected_value=None, expected_type=None,
@@ -40,9 +38,7 @@ class StructureTest(TestDefinition):
         if expected_value is not None and arguments is None:
             raise ValueError('Parameter "expected_value" requires "arguments" to select the field to compare')
 
-        supported_types = {*self.TYPE_MAPPING, "varchar"}
-
-        if expected_type is not None and expected_type not in supported_types:
+        if expected_type is not None and expected_type not in self.TYPE_MAPPING:
             raise ValueError(f"Unsupported expected type: {expected_type}")
 
         query = self._build_query(name, arguments, column_name, expected_type)
@@ -100,88 +96,35 @@ class StructureTest(TestDefinition):
         if not result:
             return self._assess_result_existence(result)
 
-        actual_type = result[0][0]
-        actual_character_maximum_length = result[0][1]
-
-        if self.expected_type == "varchar":
-            is_type_correct = actual_type == "character varying"
-        else:
-            is_type_correct = (
-                    actual_type in self.TYPE_MAPPING[self.expected_type]
-            )
-
-        if not is_type_correct:
+        actual_type, actual_length = result[0]
+        params = {self.name_parameter: self.name, "column_name": self.column_name}
+        type_params = {**params, "expected_type": self.expected_type}
+        if actual_type not in self.TYPE_MAPPING[self.expected_type]:
             return super().response(
                 False,
                 None,
-                {
-                    "test_type": self.test_type,
-                    "test_key": "expected_type_check_negative_feedback",
-                    "params": {
-                        self.name_parameter: self.name,
-                        "column_name": self.column_name,
-                        "expected_type": self.expected_type,
-                        "actual_type": actual_type,
-                    },
-                },
+                self._feedback("expected_type_check_negative_feedback",
+                               {**type_params, "actual_type": actual_type}),
             )
 
-        if (self.expected_type == "varchar"
-                and self.expected_character_maximum_length is not None):
-            is_length_correct = (
-                    self.expected_character_maximum_length
-                    == actual_character_maximum_length
-            )
-
+        if self.expected_type == "varchar" and self.expected_character_maximum_length is not None:
+            length_params = {**params, "expected_character_maximum_length": self.expected_character_maximum_length}
             return super().response(
-                is_length_correct,
-                {
-                    "test_type": self.test_type,
-                    "test_key": (
-                        "expected_character_maximum_length_"
-                        "type_check_positive_feedback"
-                    ),
-                    "params": {
-                        self.name_parameter: self.name,
-                        "column_name": self.column_name,
-                        "expected_character_maximum_length":
-                            self.expected_character_maximum_length,
-                    },
-                },
-                {
-                    "test_type": self.test_type,
-                    "test_key": (
-                        "expected_character_maximum_length_"
-                        "type_check_negative_feedback"
-                    ),
-                    "params": {
-                        self.name_parameter: self.name,
-                        "column_name": self.column_name,
-                        "expected_character_maximum_length":
-                            self.expected_character_maximum_length,
-                        "actual_character_maximum_length":
-                            actual_character_maximum_length,
-                    },
-                },
+                actual_length == self.expected_character_maximum_length,
+                self._feedback("expected_character_maximum_length_type_check_positive_feedback",
+                               length_params),
+                self._feedback("expected_character_maximum_length_type_check_negative_feedback",
+                               {**length_params, "actual_character_maximum_length": actual_length}),
             )
-
         return super().response(
             True,
-            {
-                "test_type": self.test_type,
-                "test_key": "expected_type_check_positive_feedback",
-                "params": {
-                    self.name_parameter: self.name,
-                    "column_name": self.column_name,
-                    "expected_type": self.expected_type,
-                },
-            },
-            None,
+            self._feedback("expected_type_check_positive_feedback", type_params),
         )
 
     def _assess_expected_value(self, result):
         actual_value = result[0][0] if result else None
-        assessment = actual_value == self.expected_value
+        is_match = actual_value == self.expected_value
+        is_success = is_match if self.should_exist else not is_match
 
         params = {
             "expected_value": self.expected_value,
@@ -190,127 +133,64 @@ class StructureTest(TestDefinition):
 
         if self.should_exist:
             return super().response(
-                assessment,
-                {
-                    "test_type": self.test_type,
-                    "test_key": "expected_value_should_exist_positive_feedback",
-                    "params": params,
-                },
-                {
-                    "test_type": self.test_type,
-                    "test_key": "expected_value_should_exist_negative_feedback",
-                    "params": params,
-                },
+                is_success,
+                self._feedback("expected_value_should_exist_positive_feedback", params),
+                self._feedback("expected_value_should_exist_negative_feedback", params),
             )
-
         return super().response(
-            not assessment,
-            {
-                "test_type": self.test_type,
-                "test_key": "expected_value_should_not_exist_positive_feedback",
-                "params": params,
-            },
-            {
-                "test_type": self.test_type,
-                "test_key": "expected_value_should_not_exist_negative_feedback",
-                "params": params,
-            },
+            is_success,
+            self._feedback("expected_value_should_not_exist_positive_feedback", params),
+            self._feedback("expected_value_should_not_exist_negative_feedback", params),
         )
 
     def _assess_result_existence(self, result):
         has_value = bool(result)
+        is_success = has_value if self.should_exist else not has_value
 
-        if self.should_exist:
-            if self.column_name is None:
+        if self.column_name is None:
+            params = {self.name_parameter: self.name}
+            if self.should_exist:
                 return super().response(
-                    len(result) > 0,
-                    {
-                        "test_type": self.test_type,
-                        "test_key": "structure_should_exist_positive_feedback",
-                        "params": {
-                            self.name_parameter: self.name
-                        }
-                    },
-                    {
-                        "test_type": self.test_type,
-                        "test_key": "structure_should_exist_negative_feedback",
-                        "params": {
-                            self.name_parameter: self.name
-                        }
-                    },
+                    is_success,
+                    self._feedback("structure_should_exist_positive_feedback", params),
+                    self._feedback("structure_should_exist_negative_feedback", params),
                 )
-
             return super().response(
-                has_value,
-                {
-                    "test_type": self.test_type,
-                    "test_key": "column_should_exist_positive_feedback",
-                    "params": {
-                        self.name_parameter: self.name,
-                        "column_name": self.column_name
-                    }
-                },
-                {
-                    "test_type": self.test_type,
-                    "test_key": "column_should_exist_negative_feedback",
-                    "params": {
-                        self.name_parameter: self.name,
-                        "column_name": self.column_name
-                    }
-                },
+                is_success,
+                self._feedback("structure_should_not_exist_positive_feedback", params),
+                self._feedback("structure_should_not_exist_negative_feedback", params),
             )
 
         else:
-            if self.column_name is None:
+            params = {self.name_parameter: self.name, "column_name": self.column_name}
+            if self.should_exist:
                 return super().response(
-                    len(result) == 0,
-                    {
-                        "test_type": self.test_type,
-                        "test_key": "structure_should_not_exist_positive_feedback",
-                        "params": {
-                            self.name_parameter: self.name
-                        }
-                    },
-                    {
-                        "test_type": self.test_type,
-                        "test_key": "structure_should_not_exist_negative_feedback",
-                        "params": {
-                            self.name_parameter: self.name
-                        }
-                    },
+                    is_success,
+                    self._feedback("column_should_exist_positive_feedback", params),
+                    self._feedback("column_should_exist_negative_feedback", params),
                 )
-
             return super().response(
-                not has_value,
-                {
-                    "test_type": self.test_type,
-                    "test_key": "column_should_not_exist_positive_feedback",
-                    "params": {
-                        self.name_parameter: self.name,
-                        "column_name": self.column_name
-                    }
-                },
-                {
-                    "test_type": self.test_type,
-                    "test_key": "column_should_not_exist_negative_feedback",
-                    "params": {
-                        self.name_parameter: self.name,
-                        "column_name": self.column_name
-                    }
-                },
+                is_success,
+                self._feedback("column_should_not_exist_positive_feedback", params),
+                self._feedback("column_should_not_exist_negative_feedback", params),
             )
 
     def _assess_columns(self, problematic_columns):
-        key = "column_should_exist" if self.should_exist else "column_should_not_exist"
         is_success = not problematic_columns
         params = {
             self.name_parameter: self.name,
             "column_name": self.column_name if is_success else problematic_columns,
         }
+        if self.should_exist:
+            return super().response(
+                is_success,
+                self._feedback("column_should_exist_positive_feedback", params),
+                self._feedback("column_should_exist_negative_feedback", params),
+            )
         return super().response(
             is_success,
-            {"test_type": self.test_type, "test_key": f"{key}_positive_feedback", "params": params},
-            {"test_type": self.test_type, "test_key": f"{key}_negative_feedback", "params": params},
+            self._feedback("column_should_not_exist_positive_feedback", params),
+            self._feedback("column_should_not_exist_negative_feedback", params),
         )
 
     def _object_condition(self, name):

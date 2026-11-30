@@ -3,6 +3,8 @@ import re
 
 
 class TestDefinition:
+
+    test_type = None
     def __init__(self, name, points, title='', where=None, join=None, column_name=None, should_exist=True, query='',
                  description=None, arguments=None, expected_value=None, expected_character_maximum_length=None,
                  expected_type=None, expected_count=None, pre_query=None, after_query=None, custom_feedback=None,
@@ -129,6 +131,9 @@ class TestDefinition:
             'title': self.title,
             'is_sys_fail': is_sys_fail,
         }
+
+    def _feedback(self, key, params):
+        return {"test_type": self.test_type, "test_key": key, "params": params}
 
     def _undefined_column_error_feedback(self, sysfeedback):
         split_sys_feedback = sysfeedback.split('"')

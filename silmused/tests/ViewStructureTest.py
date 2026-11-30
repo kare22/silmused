@@ -34,24 +34,19 @@ class ViewStructureTest(StructureTest):
         return problematic_elements
 
     def _assess_elements(self, problematic_elements):
-        key = "required_elements" if self.should_exist else "banned_elements"
         is_success = not problematic_elements
-
         params = {
             self.name_parameter: self.name,
             "elements": self.elements if is_success else problematic_elements,
         }
-
+        if self.should_exist:
+            return super().response(
+                is_success,
+                self._feedback("required_elements_positive_feedback", params),
+                self._feedback("required_elements_negative_feedback", params),
+            )
         return super().response(
             is_success,
-            {
-                "test_type": self.test_type,
-                "test_key": f"{key}_positive_feedback",
-                "params": params,
-            },
-            {
-                "test_type": self.test_type,
-                "test_key": f"{key}_negative_feedback",
-                "params": params,
-            },
+            self._feedback("banned_elements_positive_feedback", params),
+            self._feedback("banned_elements_negative_feedback", params),
         )

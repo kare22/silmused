@@ -345,16 +345,15 @@ class TestStructureTestFeedback:
         ("expected_type", "actual_type"),
         [
             ("float", "float"),
-            ("float", "double"),
-            ("float", "decimal"),
-            ("integer", "tinyint"),
+            ("float", "double precision"),
+            ("float", "real"),
+            ("float", "numeric"),
             ("integer", "smallint"),
-            ("integer", "mediumint"),
-            ("integer", "int"),
             ("integer", "bigint"),
             ("integer", "integer"),
             ("text", "text"),
             ("boolean", "boolean"),
+            ("varchar", "character varying"),
         ],
     )
     def test_equivalent_expected_types_positive_feedback(
@@ -391,6 +390,39 @@ class TestStructureTestFeedback:
         }
 
         assert_translates(result)
+
+    @pytest.mark.parametrize(
+        ("expected_type", "actual_type"),
+        [
+            ("float", "double"),
+            ("float", "decimal"),
+            ("integer", "tinyint"),
+            ("integer", "mediumint"),
+            ("integer", "int"),
+        ],
+    )
+    def test_mysql_only_type_names_are_not_matched(
+            self,
+            mock_cursor,
+            expected_type,
+            actual_type,
+            structure_test_class
+    ):
+        """Postgres never reports these names, so they are not in TYPE_MAPPING."""
+        mock_cursor.fetchall.return_value = [(actual_type, None)]
+
+        test = structure_test_class(
+            name="users",
+            column_name="value",
+            expected_type=expected_type,
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is False
+        assert result["message"]["test_key"] == "expected_type_check_negative_feedback"
+        assert result["message"]["params"]["actual_type"] == actual_type
 
     def test_expected_character_maximum_length_positive_feedback(
             self,
