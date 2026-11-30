@@ -24,7 +24,7 @@
          - [ConstraintTest](#constrainttest)
          - [FunctionTest](#functiontest)
          - [ProcedureTest](#proceduretest)
-         - [ViewTest](#viewtest)
+         - [ViewStructureTest](#viewstructuretest)
          - [IndexTest](#indextest)
          - [TriggerTest](#triggertest)
          - [QueryStructureTest](#querystructuretest)
@@ -129,13 +129,14 @@ Silmused is built around three main components:
 
 These test classes inherit from `TestDefinition` and validate database structures:
 
-- `StructureTest` - Tests table/view structure
+- `StructureTest` - Tests table structure
 - `DataTest` - Tests table data content
 - `ViewDataTest` - Tests view data content
 - `ConstraintTest` - Tests table/column constraints
 - `FunctionTest` - Tests database functions
 - `ProcedureTest` - Tests stored procedures
-- `ViewStructureTest.py` - Tests views and materialized views
+- `ViewStructureTest` - Tests view structure and view definitions (subclass of `StructureTest`)
+- `MaterialisedViewTest` - Tests materialized views
 - `IndexTest` - Tests database indexes
 - `TriggerTest` - Tests database triggers
 
@@ -143,7 +144,7 @@ These test classes inherit from `TestDefinition` and validate database structure
 
 These test classes validate SQL query results:
 
-- `QueryStructureTest` - Tests query result structure (columns)
+- `QueryStructureTest` - Tests query result structure and the submitted SQL (subclass of `StructureTest`)
 - `QueryDataTest` - Tests query result data using the shared `DataTest` behavior
 
 **Important:** Query tests use a special workflow where the input SQL query is executed and results are stored in a temporary table named `query_test` with an additional `test_id` column for row ordering.
@@ -223,21 +224,43 @@ These errors are caught and formatted into user-friendly feedback messages.
 
 #### StructureTest
 
-Tests table/view structure using `information_schema.columns`.
+Tests table structure using `information_schema.columns`. `ViewStructureTest` and `QueryStructureTest` inherit from it, so all structure tests share the same parameters, behavior, and feedback keys.
 
 **Key Features:**
-- Tests table/view existence
-- Tests column existence, including multiple columns
-- Tests column data types
-- Tests column maximum length (for varchar)
+- Tests table existence (`name` only)
+- Tests column existence or absence (`column_name`, controlled by `should_exist`)
+- Tests multiple columns at once (`column_name` as a list):
+  - `should_exist=True` - every listed column must exist; feedback names only the missing ones
+  - `should_exist=False` - none of the listed columns may exist; feedback names only the ones found
+  - All columns are fetched with one query and compared in Python
+- Tests column data types (`expected_type`) and varchar maximum length (`expected_character_maximum_length`)
+- Tests any `information_schema.columns` field with `arguments` + `expected_value`, e.g. `is_nullable` of a column or `COUNT(*)` of a table's columns
 - Supports `debug` and `llm_check`
 
-**Supported Types:**
-- `'integer'` - Matches: tinyint, smallint, mediumint, int, bigint, integer
-- `'float'` - Matches: float, double, decimal
+**Supported Types** (PostgreSQL `data_type` names):
+- `'integer'` - Matches: smallint, integer, bigint
+- `'float'` - Matches: float, real, double precision, numeric
 - `'varchar'` - Matches: character varying
 - `'text'` - Matches: text
 - `'boolean'` - Matches: boolean
+
+Type checks always read `data_type` and `character_maximum_length`, regardless of `arguments`. When `expected_character_maximum_length` is set, a wrong type is reported before the length.
+
+**Parameter rules** (a `ValueError` is raised otherwise):
+- `expected_type` requires a single `column_name`
+- `expected_value` requires `arguments`; the first selected field is compared
+- `expected_type` and `expected_value` cannot be combined with a list of columns
+- `elements` is not supported by `StructureTest` (use `ViewStructureTest` or `QueryStructureTest`)
+- `where` is not supported by structure tests
+
+```python
+StructureTest(name='users', column_name=['id', 'email'], points=10)
+StructureTest(name='users', column_name='email', expected_type='varchar',
+              expected_character_maximum_length=255, points=10)
+StructureTest(name='users', column_name='email', arguments=['is_nullable'],
+              expected_value='NO', points=5)
+StructureTest(name='isikud', arguments=['COUNT(*)'], expected_value=9, points=5)
+```
 
 #### DataTest
 
@@ -247,15 +270,19 @@ Tests table data content using direct SQL queries.
 - Tests data existence
 - Tests exact values
 - Tests dynamically computed expected values with `expected_value_query`
-- Tests value ranges (for numbers)
-- Tests value lists (for strings)
+- Tests value ranges (two numbers)
+- Tests value groups: every expected value must be returned; extra values are allowed only with `allow_extra_values=True`
+- Tests the order of returned values with `check_order=True`
 - Tests NULL values
+- Converts expected values to the types PostgreSQL returns (floats to `Decimal`, ISO strings to `date`/`time`/`datetime`)
 - Supports WHERE clauses
 - Supports JOIN clauses (INNER JOIN)
 - Supports resolving expected column names with `column_resolvers`
 - Supports `debug` and `llm_check`
 
-**Note:** `DataTest.column_name` must be a string. List-based `column_name` checks are supported by structure-oriented tests such as `StructureTest`, `ViewStructureTest.py`, and `QueryStructureTest`.
+See [Expected Value Patterns](#expected-value-patterns) for how `expected_value` is interpreted.
+
+**Note:** `DataTest.column_name` must be a string. List-based `column_name` checks are supported by structure tests: `StructureTest`, `ViewStructureTest`, and `QueryStructureTest`.
 
 #### ViewDataTest
 
@@ -264,7 +291,7 @@ Tests view data content using the same data assertions as `DataTest`, with view-
 **Key Features:**
 - Tests data existence and exact values
 - Tests dynamically computed expected values with `expected_value_query`
-- Tests value ranges and value lists
+- Tests value ranges and value groups, including `allow_extra_values` and `check_order`
 - Supports WHERE clauses and JOIN clauses
 - Supports resolving expected column names with `column_resolvers`
 - Supports `debug` and `llm_check`
@@ -323,17 +350,20 @@ Tests stored procedures using similar approach to FunctionTest.
 
 **Note:** `after_query` is required for normal procedure result verification. When using `elements`, the test checks procedure source text in `pg_proc.prosrc` rather than executing the procedure result path.
 
-#### ViewTest
+#### ViewStructureTest
 
-Tests views using `information_schema.columns` and `pg_matviews`.
+Tests view structure. Inherits everything from `StructureTest` (columns, column lists, types, `expected_value`) and adds:
 
-**Key Features:**
-- Tests view existence
-- Tests view columns, including multiple columns
-- Tests materialized views (via `isMaterialized=True`)
-- Tests materialized view columns
-- Supports required/banned view definition elements with `elements`
-- Supports `debug` and `llm_check`
+- Checks are restricted to real views: a table with the same name does not satisfy a view test
+- Supports required/banned view definition elements with `elements` (see [Elements Checks](#elements-checks))
+- Feedback uses the `view_structure_test` locale section and the `view_name` parameter
+
+```python
+ViewStructureTest(name='v_active_users', column_name=['id', 'email'], points=10)
+ViewStructureTest(name='v_active_users', elements=['JOIN', 'WHERE'], points=10)
+```
+
+Materialized views are tested with `MaterialisedViewTest` (`isMaterialized=True`).
 
 #### IndexTest
 
@@ -356,14 +386,18 @@ Tests database triggers using `information_schema.triggers`.
 
 #### QueryStructureTest
 
-Tests query result structure (columns) using `information_schema.columns` on the `query_test` table.
+Tests query result structure using `information_schema.columns` on the `query_test` table. Inherits everything from `StructureTest` and adds:
 
-**Key Features:**
-- Tests column existence in query results
-- Tests column absence (via `should_exist=False`)
-- Tests required/banned SQL elements in the submitted query with `elements`
-- Supports multiple-column checks
-- Supports `debug` and `llm_check`
+- Supports required/banned SQL elements in the submitted query with `elements`; these are checked against the definition of the generated `query_view`
+- Feedback uses the `query_structure_test` locale section and refers to "the query" instead of a table name
+
+Use `name='query_test'`. The table also contains the internal `test_id` column added by the runner.
+
+```python
+QueryStructureTest(name='query_test', column_name=['eesnimi', 'perenimi'], points=10)
+QueryStructureTest(name='query_test', column_name=['id', 'isikukood'], should_exist=False, points=5)
+QueryStructureTest(name='query_test', elements='LIMIT', should_exist=False, points=5)
+```
 
 #### QueryDataTest
 
@@ -374,7 +408,8 @@ Tests query result data using direct SQL queries on the `query_test` table. It i
 - Tests specific values (using `test_id` for row ordering)
 - Tests dynamically computed expected values with `expected_value_query`
 - Tests value ranges
-- Tests value lists
+- Tests value groups, including `allow_extra_values`
+- Tests the result order with `check_order=True`, ordered by `test_id` (the submitted query's row order)
 - Supports WHERE clauses
 - Supports resolving expected column names with `column_resolvers`
 - Supports `debug` and `llm_check`
@@ -438,7 +473,7 @@ The Translator class provides internationalization support for feedback messages
 - Currently supports: English (`en.json`) and Estonian (`et.json`)
 
 **Translation Structure:**
-- Organized by test type (e.g., `structure_test`, `table_data_test`, `view_data_test`, `query_data_test`)
+- Organized by test type (e.g., `table_structure_test`, `table_data_test`, `view_data_test`, `query_data_test`)
 - Each test type has test keys (e.g., `table_should_exist_positive_feedback`)
 - Messages support positional parameters (`$param1`, `$param2`, etc.) and, for some test types, named placeholders such as `$index_name`, `$trigger_name`, and `$procedure_name`
 
@@ -451,16 +486,16 @@ All test classes inherit common parameters from `TestDefinition`. The following 
 | `name`                              | string      | -       | **Yes** | All tests | Table/view/function/procedure/trigger/index name. Use lowercase names unless the underlying SQL object was created with quoted case-sensitive identifiers. |
 | `points`                            | int/float   | `0`     | No | All tests | Points awarded for this test. |
 | `title`                             | string      | `None`  | No | All tests | Test description shown in feedback. |
-| `column_name`                       | string/list | `None`  | No | Varies by test | Column name(s) to test. `DataTest`, `ViewDataTest`, and `QueryDataTest` accept a string only; `StructureTest`, `ViewStructureTest.py`, and `QueryStructureTest` also accept lists. |
+| `column_name`                       | string/list | `None`  | No | Varies by test | Column name(s) to test. `DataTest`, `ViewDataTest`, and `QueryDataTest` accept a string only; structure tests (`StructureTest`, `ViewStructureTest`, `QueryStructureTest`) also accept lists. |
 | `should_exist`                      | boolean     | `True`  | No | Most tests | Whether the tested result should exist. For `elements`, `True` means required elements and `False` means banned elements. |
-| `expected_value`                    | any         | `None`  | No | Data/query/function/view tests | Expected value; can be a single value, `'NULL'`, numeric range/list, or list of strings depending on the test type. |
+| `expected_value`                    | any         | `None`  | No | Data/query/function/structure tests | Expected value; can be a single value, `'NULL'`, numeric range/list, or list of strings depending on the test type. Structure tests compare it with the first field selected by `arguments` (required). |
 | `expected_value_query`              | string      | `None`  | No | `DataTest`, `ViewDataTest`, `QueryDataTest`, `FunctionTest` | SQL query executed before the assertion; the first result cell becomes `expected_value`. |
-| `where`                             | string      | `None`  | No | Data/query/function/structure/view tests | WHERE clause for filtering. SQL values use single quotes inside Python double quotes. |
+| `where`                             | string      | `None`  | No | Data/query/function tests (not structure tests) | WHERE clause for filtering. SQL values use single quotes inside Python double quotes. |
 | `join`                              | string      | `None`  | No | `DataTest`, `ViewDataTest`, `QueryDataTest` | JOIN clause. Currently one direct JOIN clause is supported. |
 | `description`                       | string      | `None`  | No | All tests | Internal description; included in raw test response but not shown in final feedback. |
-| `arguments`                         | list        | `None`  | No | Function/procedure/trigger tests, info_schema selection | Function/procedure arguments, trigger event manipulations, or selected information schema columns. |
-| `expected_type`                     | string      | `None`  | No | `StructureTest` | Expected column type: `'varchar'`, `'integer'`, `'float'`, `'text'`, or `'boolean'`. |
-| `expected_character_maximum_length` | int         | `None`  | No | `StructureTest` | Expected column maximum length for varchar columns. |
+| `arguments`                         | list        | `None`  | No | Function/procedure/trigger tests, structure tests | Function/procedure arguments, trigger event manipulations, or `information_schema.columns` fields to select (e.g. `['is_nullable']`, `['COUNT(*)']`). Ignored by structure type checks. |
+| `expected_type`                     | string      | `None`  | No | Structure tests | Expected column type: `'varchar'`, `'integer'`, `'float'`, `'text'`, or `'boolean'`. Requires a single `column_name`. |
+| `expected_character_maximum_length` | int         | `None`  | No | Structure tests | Expected column maximum length for varchar columns. Checked only when `expected_type='varchar'`. |
 | `expected_count`                    | int/list    | `None`  | No | `FunctionTest`, `ProcedureTest` | Expected row count. Numeric list/range behavior is implemented for `FunctionTest`; `ProcedureTest` uses exact count comparison. |
 | `pre_query`                         | string      | `None`  | No | `ProcedureTest` | SQL to run before the procedure call. |
 | `after_query`                       | string      | `None`  | **Yes** for `ProcedureTest` | `ProcedureTest` | SQL to run after the procedure call to verify results. |
@@ -469,9 +504,11 @@ All test classes inherit common parameters from `TestDefinition`. The following 
 | `constraint_name`                   | string      | `None`  | No | `ConstraintTest` | Constraint name. |
 | `constraint_type`                   | string      | `None`  | No | `ConstraintTest` | Constraint type: `'PRIMARY KEY'`, `'FOREIGN KEY'`, `'UNIQUE'`, or `'CHECK'`. |
 | `number_of_parameters`              | int         | `None`  | No | `FunctionTest`, `ProcedureTest` | Expected number of function/procedure parameters. |
-| `isMaterialized`                    | boolean     | `False` | No | `ViewStructureTest.py` | Whether the target view is materialized. Supports existence and column checks. |
+| `isMaterialized`                    | boolean     | `False` | No | `MaterialisedViewTest` | Whether the target view is materialized. Supports existence and column checks. |
 | `action_timing`                     | string      | `None`  | No | `TriggerTest` | Trigger action timing: `'BEFORE'` or `'AFTER'`. |
-| `elements`                          | str/list    | `None`  | No | `QueryStructureTest`, `ViewStructureTest.py`, `FunctionTest`, `ProcedureTest` | Required or banned SQL/source fragments. Controlled by `should_exist`. |
+| `elements`                          | str/list    | `None`  | No | `QueryStructureTest`, `ViewStructureTest`, `FunctionTest`, `ProcedureTest` | Required or banned SQL/source fragments. Controlled by `should_exist`. |
+| `allow_extra_values`                | boolean     | `False` | No | `DataTest`, `ViewDataTest`, `QueryDataTest` | For value groups: allow result values that are not in `expected_value`. Cannot be combined with `check_order`. |
+| `check_order`                       | boolean     | `False` | No | `DataTest`, `ViewDataTest`, `QueryDataTest` | For value groups: values must be returned in the given order. Requires `should_exist=True`. `QueryDataTest` orders by `test_id`. |
 | `column_resolvers`                  | dict        | `None`  | No | `DataTest`, `ViewDataTest`, `QueryDataTest` | Maps each expected column name to fallback names, a regex pattern, and/or a 1-based column position. Resolution runs before the data query. |
 | `llm_check`                         | boolean     | `False` | No | Most `TestDefinition` tests | Pre-runs the generated query and fails if row existence contradicts `should_exist`. |
 | `debug`                             | string      | `None`  | No | Most tests, `ExecuteLayer` | Enables debug print output. Valid values are `'DEBUG'` and `'ALL'`. |
@@ -504,22 +541,51 @@ QueryDataTest(
 
 #### Expected Value Patterns
 
+The following applies to `DataTest`, `ViewDataTest`, and `QueryDataTest`.
+
 **Single Value:**
 ```python
 expected_value=100
 expected_value='admin@example.com'
 expected_value='NULL'
 ```
+The query must return exactly one row. No rows gives `test_query_returned_no_rows`; several rows give `test_query_returned_more_rows_than_expected` (use `where` to narrow the result). With `should_exist=False` the value must differ.
 
-**Numeric Range:**
+**Automatic type conversion:** expected values are converted to the types PostgreSQL returns, so they compare correctly:
 ```python
-expected_value=[100, 200]  # Value must be between 100 and 200
+expected_value=144.4         # compared as Decimal('144.4') (numeric columns)
+expected_value='2015-05-23'  # compared as a date
+expected_value='10:00:00'    # compared as a time
+expected_value='2015-05-23 10:00:00'  # compared as a datetime
 ```
 
-**String List:**
+**Numeric Range** (a list of exactly two numbers):
 ```python
-expected_value=['active', 'pending', 'inactive']  # Value must be in this list
+expected_value=[100, 200]  # Value must be between 100 and 200 (inclusive)
 ```
+With `should_exist=False` the value must be outside the range.
+
+**Value Group** (a list of strings, or more than two numbers):
+```python
+expected_value=['active', 'pending', 'inactive']
+```
+- Every expected value must appear in the result. Feedback lists the missing values.
+- By default the result may not contain other values; feedback lists the unexpected ones. Use `allow_extra_values=True` to permit extra values.
+- With `should_exist=False`, none of the values may appear; feedback lists the ones found.
+
+> A list of exactly two numbers is always treated as a range. A group of exactly two numbers cannot be expressed with `expected_value`; use `expected_value_query` (its results are always treated as a group) or two single-value tests.
+
+**Ordered Group** (`check_order=True`):
+```python
+QueryDataTest(
+    name='query_test',
+    column_name='pealkiri',
+    expected_value=['A', 'B', 'C'],
+    check_order=True,
+    points=10
+)
+```
+Values must be returned in exactly this order; feedback lists the wrong positions. `check_order` requires `should_exist=True` and cannot be combined with `allow_extra_values`. `QueryDataTest` orders rows by the internal `test_id`, which keeps the submitted query's own row order. `DataTest` and `ViewDataTest` add no ordering, so PostgreSQL's row order applies.
 
 #### Column Name Patterns
 
@@ -533,7 +599,7 @@ column_name='email'
 column_name=['email', 'username']  # Tests for multiple columns
 ```
 
-Multiple-column checks are intended for structure-style tests such as `StructureTest`, `ViewStructureTest.py`, and `QueryStructureTest`. `DataTest`, `ViewDataTest`, and `QueryDataTest` require `column_name` to be a single string.
+Multiple-column checks are intended for structure tests: `StructureTest`, `ViewStructureTest`, and `QueryStructureTest`. `DataTest`, `ViewDataTest`, and `QueryDataTest` require `column_name` to be a single string.
 
 #### Dynamic Expected Values
 
@@ -611,13 +677,15 @@ QueryStructureTest(
 )
 ```
 
-`elements` can be a string or list. Lists are checked item by item so feedback can identify the missing required elements or the banned elements that were found. `QueryStructureTest` checks the generated `query_view`, `ViewStructureTest.py` checks view definitions, and `FunctionTest`/`ProcedureTest` check `pg_proc.prosrc`.
+`elements` can be a string or list. Feedback names only the missing required elements or the banned elements that were found, in the order given. `QueryStructureTest` checks the definition of the generated `query_view`, `ViewStructureTest` checks the view's definition, and `FunctionTest`/`ProcedureTest` check `pg_proc.prosrc`.
+
+For `ViewStructureTest` and `QueryStructureTest`, the definition is fetched once and each element is matched as a **case-insensitive, literal substring** (`'join'` matches `JOIN`; `_` and `%` are not wildcards). PostgreSQL stores view definitions in a normalized form, so match keywords and names rather than exact spacing or formatting.
 
 #### Debug Mode
 
 Most tests and `ExecuteLayer` support `debug='DEBUG'` or `debug='ALL'`.
 
-- `DEBUG` prints the test title, generated query, result, and feedback debugging information.
+- `DEBUG` prints the test title, generated query, result, and feedback debugging information. For structure element and column-list checks it prints the problematic elements or columns instead of the query result.
 - `ALL` also prints the test object's configured fields, such as `name`, `column_name`, `expected_value`, `elements`, and `points`.
 - SQL system errors print the exception and generated query when debug is enabled.
 
@@ -941,16 +1009,19 @@ Some templates use named placeholders instead of positional placeholders:
 
 Translation messages are organized by test type:
 
-- `structure_test` - StructureTest messages
+- `table_structure_test` - StructureTest messages
+- `view_structure_test` - ViewStructureTest messages
 - `table_data_test` - DataTest messages
 - `view_data_test` - ViewDataTest messages
 - `constraint_test` - ConstraintTest messages
 - `function_test` - FunctionTest messages
 - `procedure_test` - ProcedureTest messages
-- `view_test` - ViewTest messages
+- `view_test` - MaterialisedViewTest messages
 - `index_test` - IndexTest messages
 - `trigger_test` - TriggerTest messages
 - `query_structure_test` - QueryStructureTest messages
+
+The three structure sections use the same keys (for example `column_should_exist_negative_feedback`, `column_expected_value_should_exist_negative_feedback`, `required_elements_positive_feedback`) with named parameters such as `$table_name`/`$view_name`, `$column_name`, `$property`, `$expected_value`, and `$elements`.
 - `query_data_test` - QueryDataTest messages
 - `sys_fail` - System error messages
 - `custom_feedback` - Custom feedback wrapper
@@ -964,9 +1035,9 @@ Messages support parameter substitution using `$param1`, `$param2`, and so on. N
 **Example:**
 ```json
 {
-  "structure_test": {
-    "table_should_exist_positive_feedback": "Correct, table $param1 was found",
-    "table_should_exist_negative_feedback": "Wrong, expected to find table $param1, but none were found"
+  "table_structure_test": {
+    "column_should_exist_positive_feedback": "Correct, column '$column_name' was found in table '$table_name'",
+    "column_should_exist_negative_feedback": "Wrong, expected to find column '$column_name' in table '$table_name', but it was not found"
   }
 }
 ```
