@@ -1,5 +1,4 @@
 from silmused.tests.TestDefinition import TestDefinition
-from silmused.utils import list_to_string
 
 
 class StructureTest(TestDefinition):
@@ -23,28 +22,34 @@ class StructureTest(TestDefinition):
     }
 
     def __init__(self, name, title=None, column_name=None, arguments=None, expected_value=None, expected_type=None,
-                 expected_character_maximum_length=None, should_exist=True, where=None, elements=None,
+                 expected_character_maximum_length=None, should_exist=True, elements=None,
                  description=None, custom_feedback=None, llm_check=False, debug=None, points=0):
 
         if elements is not None and not self.element_check_is_supported:
             raise ValueError(f"{self.__class__.__name__} does not support element checks")
+
         if isinstance(elements, str):
             elements = [elements]
 
         if column_name is None and expected_type is not None:
             raise ValueError('Parameter "expected_type" requires "column_name" to be set')
 
+        if isinstance(column_name, list) and (expected_type is not None or expected_value is not None):
+            raise ValueError('Parameters "expected_type" and "expected_value" require a single "column_name"')
+
+        if expected_value is not None and arguments is None:
+            raise ValueError('Parameter "expected_value" requires "arguments" to select the field to compare')
+
         supported_types = {*self.TYPE_MAPPING, "varchar"}
 
         if expected_type is not None and expected_type not in supported_types:
             raise ValueError(f"Unsupported expected type: {expected_type}")
 
-        query = self._build_query(name, arguments, column_name)
+        query = self._build_query(name, arguments, column_name, expected_type)
 
         super().__init__(
             name=name,
             title=title,
-            where=where,
             points=points,
             arguments=arguments,
             description=description,
@@ -59,7 +64,6 @@ class StructureTest(TestDefinition):
         self.column_name = column_name
         self.expected_type = expected_type
         self.expected_character_maximum_length = expected_character_maximum_length
-        self.where = where
         self.elements = elements
 
     def execute(self, cursor):
@@ -72,7 +76,10 @@ class StructureTest(TestDefinition):
             return self._assess_elements(problematic_elements)
 
         if isinstance(self.column_name, list):
-            self.query = self._check_separately_for_all_columns(cursor)
+            problematic_columns = self._find_problematic_columns(cursor)
+            if self.debug is not None:
+                self.debug_output(problematic_columns)
+            return self._assess_columns(problematic_columns)
 
         cursor.execute(self.query)
         result = cursor.fetchall()
@@ -85,10 +92,7 @@ class StructureTest(TestDefinition):
             return self._assess_result_existence(result)
 
         if self.expected_type is not None:
-            assessment = self._assess_expected_column_type(result)
-
-            if assessment is not None:
-                return assessment
+            return self._assess_expected_column_type(result)
 
         return self._assess_expected_value(result)
 
@@ -96,8 +100,8 @@ class StructureTest(TestDefinition):
         if not result:
             return self._assess_result_existence(result)
 
-        actual_type = result[0][7]
-        actual_character_maximum_length = result[0][8]
+        actual_type = result[0][0]
+        actual_character_maximum_length = result[0][1]
 
         if self.expected_type == "varchar":
             is_type_correct = actual_type == "character varying"
@@ -214,7 +218,7 @@ class StructureTest(TestDefinition):
         )
 
     def _assess_result_existence(self, result):
-        has_value = any(row[0] is not None for row in result)
+        has_value = bool(result)
 
         if self.should_exist:
             if self.column_name is None:
@@ -296,29 +300,27 @@ class StructureTest(TestDefinition):
                 },
             )
 
-    def _check_separately_for_all_columns(self, cursor):
-        found = []
-        for column in self.column_name:
-            query = f"SELECT * FROM information_schema.columns WHERE table_name = '{self.name}' AND column_name = '{column}'"
-            cursor.execute(query)
-            result = cursor.fetchall()
-            if len(result) > 0:
-                found.append(column)
-        if not found:
-            return self.query
-        query = f"SELECT * FROM information_schema.columns WHERE table_name = '{self.name}'"
-        self.column_name = found
-        for (index, c_name) in enumerate(self.column_name):
-            operator = 'AND (' if index == 0 else 'OR'
-            query += f" {operator} column_name = '{c_name}'"
-        query += ")"
-        return query
+    def _assess_columns(self, problematic_columns):
+        key = "column_should_exist" if self.should_exist else "column_should_not_exist"
+        is_success = not problematic_columns
+        params = {
+            self.name_parameter: self.name,
+            "column_name": self.column_name if is_success else problematic_columns,
+        }
+        return super().response(
+            is_success,
+            {"test_type": self.test_type, "test_key": f"{key}_positive_feedback", "params": params},
+            {"test_type": self.test_type, "test_key": f"{key}_negative_feedback", "params": params},
+        )
 
     def _object_condition(self, name):
         return f"table_name = '{name}'"
 
-    def _build_query(self, name, arguments, column_name):
-        selected_columns = ", ".join(arguments) if arguments else "*"
+    def _build_query(self, name, arguments, column_name, expected_type):
+        if expected_type is not None:
+            selected_columns = "data_type, character_maximum_length"
+        else:
+            selected_columns = ", ".join(arguments) if arguments else "*"
 
         query = (
             f"SELECT {selected_columns} "
@@ -349,6 +351,17 @@ class StructureTest(TestDefinition):
     def _assess_elements(self, problematic_elements):
         raise NotImplementedError(f"{self.__class__.__name__} must implement _assess_elements()")
 
+    def _find_problematic_columns(self, cursor):
+        cursor.execute(
+            "SELECT column_name FROM information_schema.columns "
+            f"WHERE {self._object_condition(self.name)}"
+        )
+        actual_columns = {row[0] for row in cursor.fetchall()}
+
+        if self.should_exist:
+            return [c for c in self.column_name if c not in actual_columns]  # missing
+        return [c for c in self.column_name if c in actual_columns]  # found but forbidden
+
     def debug_output(self, result):
         print('STRUCTURE TEST DEBUG: ')
         if self.debug in ['DEBUG', 'ALL']:
@@ -359,7 +372,6 @@ class StructureTest(TestDefinition):
             if self.name is not None: print(f"name: {self.name}")
             if self.arguments is not None: print(f"arguments: {self.arguments}")
             if self.column_name is not None: print(f"column_name: {self.column_name}")
-            if self.where is not None: print(f"where: {self.where}")
             if self.description is not None: print(f"description: {self.description}")
             if self.expected_value is not None: print(f"expected_value: {self.expected_value}")
             if self.expected_type is not None: print(f"expected_type: {self.expected_type}")

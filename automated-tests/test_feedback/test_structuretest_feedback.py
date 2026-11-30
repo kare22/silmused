@@ -278,17 +278,7 @@ class TestStructureTestFeedback:
     ):
         """Test positive feedback when the column data type is correct."""
         mock_cursor.fetchall.return_value = [
-            (
-                "users",
-                "id",
-                None,
-                None,
-                None,
-                None,
-                None,
-                "integer",
-                None,
-            )
+            ("integer", None)
         ]
 
         test = structure_test_class(
@@ -323,17 +313,7 @@ class TestStructureTestFeedback:
     ):
         """Test negative feedback when the column data type is incorrect."""
         mock_cursor.fetchall.return_value = [
-            (
-                "users",
-                "id",
-                None,
-                None,
-                None,
-                None,
-                None,
-                "character varying",
-                None,
-            )
+            ("character varying", None)
         ]
 
         test = structure_test_class(
@@ -387,17 +367,7 @@ class TestStructureTestFeedback:
     ):
         """Test each supported expected-type mapping."""
         mock_cursor.fetchall.return_value = [
-            (
-                "users",
-                "value",
-                None,
-                None,
-                None,
-                None,
-                None,
-                actual_type,
-                None,
-            )
+            (actual_type, None)
         ]
 
         test = structure_test_class(
@@ -430,17 +400,7 @@ class TestStructureTestFeedback:
     ):
         """Test positive feedback when the maximum character length is correct."""
         mock_cursor.fetchall.return_value = [
-            (
-                "users",
-                "name",
-                None,
-                None,
-                None,
-                None,
-                None,
-                "character varying",
-                255,
-            )
+            ("character varying", 255)
         ]
 
         test = structure_test_class(
@@ -479,17 +439,7 @@ class TestStructureTestFeedback:
     ):
         """Test negative feedback when the maximum character length is incorrect."""
         mock_cursor.fetchall.return_value = [
-            (
-                "users",
-                "name",
-                None,
-                None,
-                None,
-                None,
-                None,
-                "character varying",
-                100,
-            )
+            ("character varying", 100)
         ]
 
         test = structure_test_class(
@@ -529,17 +479,7 @@ class TestStructureTestFeedback:
     ):
         """Test varchar feedback when the actual data type is not varchar."""
         mock_cursor.fetchall.return_value = [
-            (
-                "users",
-                "name",
-                None,
-                None,
-                None,
-                None,
-                None,
-                "text",
-                None,
-            )
+            ("text", None)
         ]
 
         test = structure_test_class(
@@ -829,17 +769,7 @@ class TestStructureTestFeedback:
     ):
         """Test varchar type checking when no maximum length is required."""
         mock_cursor.fetchall.return_value = [
-            (
-                "users",
-                "name",
-                None,
-                None,
-                None,
-                None,
-                None,
-                "character varying",
-                255,
-            )
+            ("character varying", 255)
         ]
 
         test = structure_test_class(
@@ -871,17 +801,7 @@ class TestStructureTestFeedback:
     ):
         """Test that a wrong varchar type is reported before checking its length."""
         mock_cursor.fetchall.return_value = [
-            (
-                "users",
-                "name",
-                None,
-                None,
-                None,
-                None,
-                None,
-                "text",
-                255,
-            )
+            ("text", 255)
         ]
 
         test = structure_test_class(
@@ -915,17 +835,7 @@ class TestStructureTestFeedback:
     ):
         """Test negative feedback when a numeric type is not an integer type."""
         mock_cursor.fetchall.return_value = [
-            (
-                "users",
-                "score",
-                None,
-                None,
-                None,
-                None,
-                None,
-                "numeric",
-                None,
-            )
+            ("numeric", None)
         ]
 
         test = structure_test_class(
@@ -955,6 +865,54 @@ class TestStructureTestFeedback:
                 name="users",
                 expected_type="integer",
             )
+
+    def test_expected_value_requires_arguments(self):
+        """Without arguments, expected_value would be compared against table_catalog."""
+        with pytest.raises(ValueError, match='"expected_value" requires "arguments"'):
+            StructureTest(
+                name="users",
+                column_name="id",
+                expected_value=80,
+            )
+
+    def test_expected_value_with_single_argument_is_allowed(self):
+        """Arguments can select any field, e.g. is_nullable."""
+        test = StructureTest(
+            name="users",
+            column_name="email",
+            arguments=["is_nullable"],
+            expected_value="YES",
+        )
+
+        assert test.query.startswith("SELECT is_nullable FROM information_schema.columns")
+
+    def test_expected_type_selects_type_fields(self):
+        """Type checks select exactly the fields they read."""
+        test = StructureTest(
+            name="users",
+            column_name="name",
+            expected_type="varchar",
+        )
+
+        assert test.query == (
+            "SELECT data_type, character_maximum_length "
+            "FROM information_schema.columns "
+            "WHERE table_name = 'users' "
+            "AND column_name = 'name'"
+        )
+
+    def test_expected_type_ignores_arguments(self):
+        """Arguments don't change which fields a type check reads."""
+        test = StructureTest(
+            name="users",
+            column_name="name",
+            arguments=["is_nullable", "column_default"],
+            expected_type="varchar",
+        )
+
+        assert test.query.startswith(
+            "SELECT data_type, character_maximum_length FROM information_schema.columns"
+        )
 
     def test_column_name_must_be_string_or_list(self):
         """Test validation of the column_name parameter."""
@@ -1136,46 +1094,15 @@ class TestStructureTestFeedback:
 
         assert_translates(result)
 
+    # Multiple columns: one query fetches all column names, compared in Python
     def test_multiple_columns_exist_positive_feedback(
             self,
             mock_cursor,
             structure_test_class,
             assert_translates
     ):
-        """Test positive feedback when every requested column exists."""
-        id_result = [
-            (
-                "users",
-                "id",
-                None,
-                None,
-                None,
-                None,
-                None,
-                "integer",
-                None,
-            )
-        ]
-        name_result = [
-            (
-                "users",
-                "name",
-                None,
-                None,
-                None,
-                None,
-                None,
-                "character varying",
-                255,
-            )
-        ]
-        combined_result = id_result + name_result
-
-        mock_cursor.fetchall.side_effect = [
-            id_result,
-            name_result,
-            combined_result,
-        ]
+        """All required columns exist."""
+        mock_cursor.fetchall.side_effect = [[("id",), ("name",), ("email",)]]
 
         test = structure_test_class(
             name="users",
@@ -1186,42 +1113,23 @@ class TestStructureTestFeedback:
         result = test.run(mock_cursor)
 
         assert result["is_success"] is True
-        assert result["message"]["test_key"] == (
-            "column_should_exist_positive_feedback"
-        )
+        assert result["message"]["test_key"] == "column_should_exist_positive_feedback"
         assert result["message"]["params"] == {
             structure_test_class.name_parameter: "users",
             "column_name": ["id", "name"],
         }
+        assert mock_cursor.execute.call_count == 1
 
         assert_translates(result)
 
-    def test_multiple_columns_currently_passes_when_only_one_exists(
+    def test_multiple_columns_negative_feedback_lists_only_missing(
             self,
             mock_cursor,
             structure_test_class,
             assert_translates
     ):
-        """Document current behavior when only one requested column exists."""
-        id_result = [
-            (
-                "users",
-                "id",
-                None,
-                None,
-                None,
-                None,
-                None,
-                "integer",
-                None,
-            )
-        ]
-
-        mock_cursor.fetchall.side_effect = [
-            id_result,
-            [],
-            id_result,
-        ]
+        """One required column is missing; only that column is reported."""
+        mock_cursor.fetchall.side_effect = [[("id",), ("name",)]]
 
         test = structure_test_class(
             name="users",
@@ -1231,10 +1139,98 @@ class TestStructureTestFeedback:
 
         result = test.run(mock_cursor)
 
-        assert result["is_success"] is True
-        assert result["message"]["params"]["column_name"] == ["id"]
+        assert result["is_success"] is False
+        assert result["message"]["test_key"] == "column_should_exist_negative_feedback"
+        assert result["message"]["params"] == {
+            structure_test_class.name_parameter: "users",
+            "column_name": ["missing_column"],
+        }
 
         assert_translates(result)
+
+    def test_multiple_columns_should_not_exist_positive_feedback(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """None of the forbidden columns exist."""
+        mock_cursor.fetchall.side_effect = [[("id",), ("name",)]]
+
+        test = structure_test_class(
+            name="users",
+            column_name=["toimumiskoht", "asukoht"],
+            should_exist=False,
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is True
+        assert result["message"]["test_key"] == "column_should_not_exist_positive_feedback"
+        assert result["message"]["params"]["column_name"] == ["toimumiskoht", "asukoht"]
+
+        assert_translates(result)
+
+    def test_multiple_columns_should_not_exist_negative_feedback_lists_only_found(
+            self,
+            mock_cursor,
+            structure_test_class,
+            assert_translates
+    ):
+        """One forbidden column exists; only that column is reported."""
+        mock_cursor.fetchall.side_effect = [[("id",), ("asukoht",)]]
+
+        test = structure_test_class(
+            name="users",
+            column_name=["toimumiskoht", "asukoht"],
+            should_exist=False,
+            points=10,
+        )
+
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is False
+        assert result["message"]["test_key"] == "column_should_not_exist_negative_feedback"
+        assert result["message"]["params"]["column_name"] == ["asukoht"]
+
+        assert_translates(result)
+
+    def test_multiple_columns_reports_missing_in_given_order(
+            self,
+            mock_cursor,
+            structure_test_class
+    ):
+        """Missing columns are reported in the order the teacher listed them."""
+        mock_cursor.fetchall.side_effect = [[("b",)]]
+
+        test = structure_test_class(name="users", column_name=["c", "b", "a"], points=10)
+        result = test.run(mock_cursor)
+
+        assert result["message"]["params"]["column_name"] == ["c", "a"]
+
+    def test_multiple_columns_query_uses_object_condition(
+            self,
+            mock_cursor,
+            structure_test_class
+    ):
+        """The column lookup uses the class's object filter (views-only for views)."""
+        mock_cursor.fetchall.side_effect = [[("id",)]]
+
+        test = structure_test_class(name="users", column_name=["id"], points=10)
+        test.run(mock_cursor)
+
+        executed_query = mock_cursor.execute.call_args.args[0]
+        assert test._object_condition("users") in executed_query
+
+    @pytest.mark.parametrize(
+        "extra",
+        [{"expected_type": "integer"}, {"expected_value": 80}],
+    )
+    def test_column_list_rejects_type_and_value_checks(self, structure_test_class, extra):
+        """Type and value checks require a single column."""
+        with pytest.raises(ValueError, match="single"):
+            structure_test_class(name="users", column_name=["id", "name"], **extra)
 
     def test_all_locales_have_same_structure_test_feedback_keys(self):
         translator = Translator()
