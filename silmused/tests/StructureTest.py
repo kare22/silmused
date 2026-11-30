@@ -67,14 +67,14 @@ class StructureTest(TestDefinition):
             problematic_elements = self._find_problematic_elements(cursor)
 
             if self.debug is not None:
-                self.debug_output(problematic_elements)
+                self.debug_output(problematic_elements, label="problematic elements")
 
             return self._assess_elements(problematic_elements)
 
         if isinstance(self.column_name, list):
             problematic_columns = self._find_problematic_columns(cursor)
             if self.debug is not None:
-                self.debug_output(problematic_columns)
+                self.debug_output(problematic_columns, label="problematic columns")
             return self._assess_columns(problematic_columns)
 
         cursor.execute(self.query)
@@ -212,6 +212,43 @@ class StructureTest(TestDefinition):
     def _object_condition(self, name):
         return f"table_name = '{name}'"
 
+    def _assess_elements(self, problematic_elements):
+        is_success = not problematic_elements
+        params = {
+            self.name_parameter: self.name,
+            "elements": self.elements if is_success else problematic_elements,
+        }
+        if self.should_exist:
+            return super().response(
+                is_success,
+                self._feedback("required_elements_positive_feedback", params),
+                self._feedback("required_elements_negative_feedback", params),
+            )
+        return super().response(
+            is_success,
+            self._feedback("banned_elements_positive_feedback", params),
+            self._feedback("banned_elements_negative_feedback", params),
+        )
+
+    def _find_problematic(self, items, is_present):
+        """Items whose presence doesn't match should_exist."""
+        return [item for item in items if is_present(item) != self.should_exist]
+
+    def _find_problematic_columns(self, cursor):
+        cursor.execute(
+            "SELECT column_name FROM information_schema.columns "
+            f"WHERE {self._object_condition(self.name)}"
+        )
+        actual_columns = {row[0] for row in cursor.fetchall()}
+        return self._find_problematic(self.column_name, lambda column: column in actual_columns)
+
+    def _find_problematic_elements(self, cursor):
+        source, definition_column = self.element_source
+        cursor.execute(f"SELECT {definition_column} FROM {source} WHERE table_name = '{self.name}'")
+        row = cursor.fetchone()
+        definition = (row[0] or "").lower() if row else ""
+        return self._find_problematic(self.elements, lambda element: element.lower() in definition)
+
     def _build_query(self, name, arguments, column_name, expected_type):
         if expected_type is not None:
             selected_columns = "data_type, character_maximum_length"
@@ -224,46 +261,21 @@ class StructureTest(TestDefinition):
             f"WHERE {self._object_condition(name)}"
         )
 
-        if column_name is None:
+        if column_name is None or isinstance(column_name, list):
             return query
-
         if isinstance(column_name, str):
             return query + f" AND column_name = '{column_name}'"
-
-        if isinstance(column_name, list):
-            conditions = " OR ".join(
-                f"column_name = '{column}'"
-                for column in column_name
-            )
-            return f"{query} AND ({conditions})"
-
-        raise AttributeError(
+        raise TypeError(
             'Parameter "column_name" must be a list or string'
         )
 
-    def _find_problematic_elements(self, cursor):
-        raise NotImplementedError(f"{self.__class__.__name__} must implement _find_problematic_elements()")
-
-    def _assess_elements(self, problematic_elements):
-        raise NotImplementedError(f"{self.__class__.__name__} must implement _assess_elements()")
-
-    def _find_problematic_columns(self, cursor):
-        cursor.execute(
-            "SELECT column_name FROM information_schema.columns "
-            f"WHERE {self._object_condition(self.name)}"
-        )
-        actual_columns = {row[0] for row in cursor.fetchall()}
-
-        if self.should_exist:
-            return [c for c in self.column_name if c not in actual_columns]  # missing
-        return [c for c in self.column_name if c in actual_columns]  # found but forbidden
-
-    def debug_output(self, result):
-        print('STRUCTURE TEST DEBUG: ')
+    def debug_output(self, result, label="result"):
+        print(f"{self.test_type.replace('_', ' ').upper()} DEBUG:")
         if self.debug in ['DEBUG', 'ALL']:
             if self.title is not None: print(f"Test title: {self.title}")
-            print(f"query: {self.query}")
-            print(f"result: {result}")
+            if label == "result":
+                print(f"query: {self.query}")
+            print(f"{label}: {result}")
         if self.debug == 'ALL':
             if self.name is not None: print(f"name: {self.name}")
             if self.arguments is not None: print(f"arguments: {self.arguments}")

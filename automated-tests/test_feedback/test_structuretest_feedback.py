@@ -1033,7 +1033,7 @@ class TestStructureTestFeedback:
     def test_column_name_must_be_string_or_list(self):
         """Test validation of the column_name parameter."""
         with pytest.raises(
-                AttributeError,
+                TypeError,
                 match=r"column_name.*list or string",
         ):
             StructureTest(
@@ -1089,19 +1089,6 @@ class TestStructureTestFeedback:
             "AND column_name = 'id'"
         )
 
-    def test_builds_multiple_column_structure_query(self):
-        """Test query generation for multiple columns."""
-        test = StructureTest(
-            name="users",
-            column_name=["id", "name"],
-        )
-
-        assert test.query == (
-            "SELECT * "
-            "FROM information_schema.columns "
-            "WHERE table_name = 'users' "
-            "AND (column_name = 'id' OR column_name = 'name')"
-        )
 
     def test_builds_query_with_selected_information_schema_fields(self):
         """Test query generation with explicitly selected structure attributes."""
@@ -1396,9 +1383,16 @@ class TestViewStructureTestQuery:
 
 
 class TestElementFeedback:
-    """Required and banned element checks (views, and queries after step 3)."""
+    """Required and banned element checks (views, and queries after step 3).
 
-    ROW = [("user_view",)]
+    The definition is fetched with one query and elements are matched in Python
+    (case-insensitive substring), so the mock returns the definition via fetchone.
+    """
+
+    DEFINITION = "SELECT u.name FROM users u JOIN orders o ON o.user_id = u.id WHERE o.total > 0"
+
+    def _mock_definition(self, mock_cursor, definition):
+        mock_cursor.fetchone.return_value = (definition,) if definition is not None else None
 
     def test_required_elements_positive_feedback(
             self,
@@ -1407,7 +1401,7 @@ class TestElementFeedback:
             assert_translates
     ):
         """All required elements are present."""
-        mock_cursor.fetchall.side_effect = [self.ROW, self.ROW]
+        self._mock_definition(mock_cursor, self.DEFINITION)
 
         test = element_test_class(name="user_view", elements=["JOIN", "WHERE"], points=10)
         result = test.run(mock_cursor)
@@ -1420,11 +1414,6 @@ class TestElementFeedback:
             "elements": ["JOIN", "WHERE"],
         }
 
-        executed_queries = [call.args[0] for call in mock_cursor.execute.call_args_list]
-        assert len(executed_queries) == 2  # one query per element, nothing else
-        assert "ILIKE '%JOIN%'" in executed_queries[0]
-        assert "ILIKE '%WHERE%'" in executed_queries[1]
-
         assert_translates(result)
 
     def test_required_elements_negative_feedback_lists_only_missing(
@@ -1433,15 +1422,15 @@ class TestElementFeedback:
             element_test_class,
             assert_translates
     ):
-        """Only the missing required element is reported."""
-        mock_cursor.fetchall.side_effect = [self.ROW, []]
+        """Only the missing required element is reported, in the given order."""
+        self._mock_definition(mock_cursor, self.DEFINITION)
 
-        test = element_test_class(name="user_view", elements=["JOIN", "WHERE"], points=10)
+        test = element_test_class(name="user_view", elements=["GROUP BY", "JOIN", "LIMIT"], points=10)
         result = test.run(mock_cursor)
 
         assert result["is_success"] is False
         assert result["message"]["test_key"] == "required_elements_negative_feedback"
-        assert result["message"]["params"]["elements"] == ["WHERE"]
+        assert result["message"]["params"]["elements"] == ["GROUP BY", "LIMIT"]
 
         assert_translates(result)
 
@@ -1451,8 +1440,8 @@ class TestElementFeedback:
             element_test_class,
             assert_translates
     ):
-        """No banned element is present. Regression: this used to fail."""
-        mock_cursor.fetchall.side_effect = [[], []]
+        """No banned element is present."""
+        self._mock_definition(mock_cursor, self.DEFINITION)
 
         test = element_test_class(
             name="user_view",
@@ -1466,8 +1455,6 @@ class TestElementFeedback:
         assert result["message"]["test_key"] == "banned_elements_positive_feedback"
         assert result["message"]["params"]["elements"] == ["UNION", "DISTINCT"]
 
-        assert mock_cursor.execute.call_count == 2  # one query per element, nothing else
-
         assert_translates(result)
 
     def test_banned_elements_negative_feedback_lists_only_found(
@@ -1477,11 +1464,11 @@ class TestElementFeedback:
             assert_translates
     ):
         """Only the banned element that was found is reported."""
-        mock_cursor.fetchall.side_effect = [self.ROW, []]
+        self._mock_definition(mock_cursor, self.DEFINITION)
 
         test = element_test_class(
             name="user_view",
-            elements=["UNION", "DISTINCT"],
+            elements=["UNION", "JOIN"],
             should_exist=False,
             points=10,
         )
@@ -1489,7 +1476,7 @@ class TestElementFeedback:
 
         assert result["is_success"] is False
         assert result["message"]["test_key"] == "banned_elements_negative_feedback"
-        assert result["message"]["params"]["elements"] == ["UNION"]
+        assert result["message"]["params"]["elements"] == ["JOIN"]
 
         assert_translates(result)
 
@@ -1502,8 +1489,7 @@ class TestElementFeedback:
             assert_translates
     ):
         """A single string element is handled like a one-item list."""
-        rows = self.ROW if should_exist else []
-        mock_cursor.fetchall.side_effect = [rows]
+        self._mock_definition(mock_cursor, self.DEFINITION if should_exist else "SELECT 1")
 
         test = element_test_class(
             name="user_view",
@@ -1518,3 +1504,55 @@ class TestElementFeedback:
         assert result["message"]["params"]["elements"] == ["JOIN"]
 
         assert_translates(result)
+
+    def test_elements_use_one_query(self, mock_cursor, element_test_class):
+        """The definition is fetched once, regardless of how many elements are checked."""
+        self._mock_definition(mock_cursor, self.DEFINITION)
+
+        test = element_test_class(name="user_view", elements=["JOIN", "WHERE", "ON", "FROM"], points=10)
+        test.run(mock_cursor)
+
+        assert mock_cursor.execute.call_count == 1
+        query = mock_cursor.execute.call_args.args[0]
+        assert "view_definition" in query
+        assert "information_schema.views" in query
+        assert "table_name = 'user_view'" in query
+
+    def test_element_matching_is_case_insensitive(self, mock_cursor, element_test_class):
+        """'join' matches 'JOIN' in the definition, like ILIKE did."""
+        self._mock_definition(mock_cursor, self.DEFINITION)
+
+        test = element_test_class(name="user_view", elements=["join", "Where"], points=10)
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is True
+
+    def test_element_matching_is_literal(self, mock_cursor, element_test_class):
+        """'_' and '%' are matched literally (with ILIKE they were wildcards)."""
+        self._mock_definition(mock_cursor, "SELECT userXid FROM users")
+
+        test = element_test_class(name="user_view", elements=["user_id"], points=10)
+        result = test.run(mock_cursor)
+
+        assert result["is_success"] is False
+        assert result["message"]["params"]["elements"] == ["user_id"]
+
+    @pytest.mark.parametrize(
+        ("should_exist", "is_success"),
+        [(True, False), (False, True)],
+    )
+    def test_missing_view_or_definition(self, mock_cursor, element_test_class, should_exist, is_success):
+        """No view (fetchone -> None) or a NULL definition: nothing is present."""
+        for definition_row in (None, (None,)):
+            mock_cursor.reset_mock()
+            mock_cursor.fetchone.return_value = definition_row
+
+            test = element_test_class(
+                name="missing_view",
+                elements=["JOIN"],
+                should_exist=should_exist,
+                points=10,
+            )
+            result = test.run(mock_cursor)
+
+            assert result["is_success"] is is_success
