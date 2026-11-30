@@ -230,6 +230,9 @@ class StructureTest(TestDefinition):
             self._feedback("banned_elements_negative_feedback", params),
         )
 
+    def _element_target(self):
+        return self.name
+
     def _find_problematic(self, items, is_present):
         """Items whose presence doesn't match should_exist."""
         return [item for item in items if is_present(item) != self.should_exist]
@@ -244,7 +247,7 @@ class StructureTest(TestDefinition):
 
     def _find_problematic_elements(self, cursor):
         source, definition_column = self.element_source
-        cursor.execute(f"SELECT {definition_column} FROM {source} WHERE table_name = '{self.name}'")
+        cursor.execute(f"SELECT {definition_column} FROM {source} WHERE table_name = '{self._element_target()}'")
         row = cursor.fetchone()
         definition = (row[0] or "").lower() if row else ""
         return self._find_problematic(self.elements, lambda element: element.lower() in definition)

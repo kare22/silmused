@@ -81,19 +81,36 @@
 		"index_negative_feedback": "Vale, indeks '$index_name' ei ole olemas"
 	},
 	"query_structure_test": {
-		"query_table_should_exist_positive_feedback": "Õige, päring on olemas",
-		"query_table_should_exist_negative_feedback": "Vale, päringut ei ole olemas",
-		"query_column_should_exist_positive_feedback": "Õige, veerg '$param1' on päringus olemas",
-		"query_column_should_exist_negative_feedback": "Vale, veergu '$param1' ei leitud päringust",
-		"query_table_should_not_exist_positive_feedback": "Õige päringut pole olemas",
-		"query_table_should_not_exist_negative_feedback": "Vale, päringut ei tohi olla, aga on",
-		"query_column_should_not_exist_positive_feedback": "Õige veerg '$param1' ei ole päringus olemas",
-		"query_column_should_not_exist_negative_feedback": "Vale, veergu '$param1' ei tohiks olla päringus olemas",
-		"query_required_elements_positive_feedback": "Õige, kõik nõutud elemendid '$param1' on päringus kasutatud",
-		"query_required_elements_negative_feedback": "Vale, kõiki nõutud elemente '$param1' ei ole päringus kasutatud",
-		"query_banned_elements_positive_feedback": "Õige, keelatud argumente '$param1' ei ole päringus kasutatud",
-		"query_banned_elements_negative_feedback": "Vale, keelatud argumente '$param1' on päringus kasutatud",
-		"custom_feedback": "'$param1'"
+		"structure_should_exist_positive_feedback": "Õige, päring on olemas",
+		"structure_should_exist_negative_feedback": "Vale, päringut ei leitud",
+		"structure_should_not_exist_positive_feedback": "Õige, päringut ei ole olemas",
+		"structure_should_not_exist_negative_feedback": "Vale, päringut ei tohiks olemas olla, kuid see leiti",
+
+		"column_should_exist_positive_feedback": "Õige, veerg '$column_name' on päringus olemas",
+		"column_should_exist_negative_feedback": "Vale, veergu '$column_name' ei leitud päringust",
+		"column_should_not_exist_positive_feedback": "Õige, veergu '$column_name' ei ole päringus olemas",
+		"column_should_not_exist_negative_feedback": "Vale, veergu '$column_name' ei tohiks päringus olemas olla, kuid see leiti",
+
+		"expected_type_check_positive_feedback": "Õige, päringus veerul '$column_name' on oodatud andmetüüp '$expected_type'",
+		"expected_type_check_negative_feedback": "Vale, päringus veerul '$column_name' oodati andmetüüpi '$expected_type', kuid leiti '$actual_type'",
+
+		"expected_character_maximum_length_type_check_positive_feedback": "Õige, päringu veeru '$column_name' maksimaalne tähemärkide arv on oodatud '$expected_character_maximum_length'",
+		"expected_character_maximum_length_type_check_negative_feedback": "Vale, päringu veeru '$column_name' maksimaalseks tähemärkide arvuks oodati '$expected_character_maximum_length', kuid leiti '$actual_character_maximum_length'",
+
+		"expected_value_should_exist_positive_feedback": "Õige, leiti oodatud '$property' väärtus '$expected_value' päringus",
+		"expected_value_should_exist_negative_feedback": "Vale, oodatud '$property' väärtust '$expected_value' ei leitud päringus, vaid leiti väärtus '$actual_value'",
+		"expected_value_should_not_exist_positive_feedback": "Õige, ei leitud '$property' väärtust '$expected_value' päringus",
+		"expected_value_should_not_exist_negative_feedback": "Vale, leiti '$property' väärtus '$expected_value' päringus, aga poleks tohtinud",
+
+		"column_expected_value_should_exist_positive_feedback": "Õige, leiti oodatud '$property' väärtus '$expected_value' veeru '$column_name' päringus",
+		"column_expected_value_should_exist_negative_feedback": "Vale, oodatud '$property' väärtust '$expected_value' ei leitud veeru '$column_name' päringus, vaid leiti väärtus '$actual_value'",
+		"column_expected_value_should_not_exist_positive_feedback": "Õige, ei leitud '$property' väärtust '$expected_value' veeru '$column_name' päringus",
+		"column_expected_value_should_not_exist_negative_feedback": "Vale, leiti '$property' väärtus '$expected_value' veeru '$column_name' päringus, aga poleks tohtinud",
+
+		"required_elements_positive_feedback": "Õige, kõiki nõutud elemente '$elements' on kasutatud päringus",
+		"required_elements_negative_feedback": "Vale, kõiki nõutud elemente '$elements' ei ole kasutatud päringus",
+		"banned_elements_positive_feedback": "Õige, keelatud argumente '$elements' ei ole kasutatud päringus",
+		"banned_elements_negative_feedback": "Vale, keelatud argumente '$elements' on kasutatud päringus"
 	},
 	"query_data_test": {
 		"rows_should_exist_positive_feedback": "Õige, päringul leiti andmeid",
@@ -343,7 +360,7 @@
 
 		"required_elements_positive_feedback": "Õige, kõiki nõutud elemente '$elements' on kasutatud vaate päringus nimega '$view_name'",
 		"required_elements_negative_feedback": "Vale, kõiki nõutud elemente '$elements' ei ole kasutatud vaate päringus nimega '$view_name'",
-		"banned_elements_positive_feedback": "Õige, keelatud argumente '$elements' ei ole kasutatud vaates '$view_name'",
-		"banned_elements_negative_feedback": "Vale, keelatud argumente '$elements' on kasutatud vaates '$view_name'"
+		"banned_elements_positive_feedback": "Õige, keelatud argumente '$elements' ei ole kasutatud vaate päringus nimega  '$view_name'",
+		"banned_elements_negative_feedback": "Vale, keelatud argumente '$elements' on kasutatud vaate päringus nimega  '$view_name'"
 	}
 }

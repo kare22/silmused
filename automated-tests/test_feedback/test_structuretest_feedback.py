@@ -10,16 +10,17 @@ import pytest
 from silmused.Translator import Translator
 from silmused.tests.StructureTest import StructureTest
 from silmused.tests.ViewStructureTest import ViewStructureTest
+from silmused.tests.QueryStructureTest import QueryStructureTest
 
 pytestmark = pytest.mark.ci
 
 
-@pytest.fixture(params=[StructureTest, ViewStructureTest])  # add QueryStructureTest after step 3
+@pytest.fixture(params=[StructureTest, ViewStructureTest, QueryStructureTest])
 def structure_test_class(request):
     return request.param
 
 
-@pytest.fixture(params=[ViewStructureTest])  # add QueryStructureTest after step 3
+@pytest.fixture(params=[ViewStructureTest, QueryStructureTest])
 def element_test_class(request):
     return request.param
 
@@ -1345,7 +1346,7 @@ class TestStructureTestFeedback:
         locales = list(translator.data.keys())
         reference_locale = "en"
 
-        for test_type in ["table_structure_test", "view_structure_test"]:
+        for test_type in ["table_structure_test", "view_structure_test", "query_structure_test"]:
             reference_keys = set(translator.data[reference_locale][test_type].keys())
 
             for locale in locales:
@@ -1516,7 +1517,7 @@ class TestElementFeedback:
         query = mock_cursor.execute.call_args.args[0]
         assert "view_definition" in query
         assert "information_schema.views" in query
-        assert "table_name = 'user_view'" in query
+        assert f"table_name = '{test._element_target()}'" in query
 
     def test_element_matching_is_case_insensitive(self, mock_cursor, element_test_class):
         """'join' matches 'JOIN' in the definition, like ILIKE did."""

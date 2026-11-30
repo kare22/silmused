@@ -80,19 +80,36 @@
 		"index_negative_feedback": "Wrong, expected to find index '$index_name', but none were found"
 	},
 	"query_structure_test": {
-		"query_table_should_exist_positive_feedback": "Correct, query was found",
-		"query_table_should_exist_negative_feedback": "Wrong, expected to find query, but none were found",
-		"query_column_should_exist_positive_feedback": "Correct, column '$param1' found in query",
-		"query_column_should_exist_negative_feedback": "Wrong, expected to find column '$param1', but none were found in query",
-		"query_table_should_not_exist_positive_feedback": "Correct no table named '$param1' was found",
-		"query_table_should_not_exist_negative_feedback": "Wrong, expected to not find table '$param1'",
-		"query_column_should_not_exist_positive_feedback": "Correct no column named '$param1' found in query",
-		"query_column_should_not_exist_negative_feedback": "Wrong, expected to not find column '$param1' in query",
-		"query_required_elements_positive_feedback": "Correct, all required element(s) '$param1' were used in query",
-		"query_required_elements_negative_feedback": "Wrong, not all required element(s) '$param1' were found in query",
-		"query_banned_elements_positive_feedback": "Correct, no banned element(s) '$param1' were used in query",
-		"query_banned_elements_negative_feedback": "Wrong, banned element(s) '$param1' were found in query",
-		"custom_feedback": "'$param1'"
+		"structure_should_exist_positive_feedback": "Correct, query was found",
+		"structure_should_exist_negative_feedback": "Wrong, expected to find query, but it was not found",
+		"structure_should_not_exist_positive_feedback": "Correct, query was not found",
+		"structure_should_not_exist_negative_feedback": "Wrong, expected query not to exist, but it was found",
+
+		"column_should_exist_positive_feedback": "Correct, column '$column_name' was found in query",
+		"column_should_exist_negative_feedback": "Wrong, expected to find column '$column_name' in query, but it was not found",
+		"column_should_not_exist_positive_feedback": "Correct, column '$column_name' was not found in query",
+		"column_should_not_exist_negative_feedback": "Wrong, expected column '$column_name' not to exist in query, but it was found",
+
+		"expected_character_maximum_length_type_check_positive_feedback": "Correct, column '$column_name' in query has the expected maximum character length of '$expected_character_maximum_length'",
+		"expected_character_maximum_length_type_check_negative_feedback": "Wrong, expected column '$column_name' in query to have a maximum character length of '$expected_character_maximum_length', but found '$actual_character_maximum_length'",
+
+		"expected_type_check_positive_feedback": "Correct, column '$column_name' in query has the expected data type '$expected_type'",
+		"expected_type_check_negative_feedback": "Wrong, expected column '$column_name' in query to have data type '$expected_type', but found '$actual_type'",
+
+		"expected_value_should_exist_positive_feedback": "Correct, '$property' in query is '$expected_value'",
+		"expected_value_should_exist_negative_feedback": "Wrong, expected '$property' in query to be '$expected_value', but found '$actual_value'",
+		"expected_value_should_not_exist_positive_feedback": "Correct, '$property' in query is not '$expected_value'",
+		"expected_value_should_not_exist_negative_feedback": "Wrong, '$property' in query should not be '$expected_value'",
+
+		"column_expected_value_should_exist_positive_feedback": "Correct, '$property' of column '$column_name' in query is '$expected_value'",
+		"column_expected_value_should_exist_negative_feedback": "Wrong, expected '$property' of column '$column_name' in query to be '$expected_value', but found '$actual_value'",
+		"column_expected_value_should_not_exist_positive_feedback": "Correct, '$property' of column '$column_name' in query is not '$expected_value'",
+		"column_expected_value_should_not_exist_negative_feedback": "Wrong, '$property' of column '$column_name' in query should not be '$expected_value'",
+
+		"required_elements_positive_feedback": "Correct, all required element(s) '$elements' were used in query",
+		"required_elements_negative_feedback": "Wrong, not all required element(s) '$elements' were used in query",
+		"banned_elements_positive_feedback": "Correct, no banned element(s) '$elements' were used in query",
+		"banned_elements_negative_feedback": "Wrong, banned element(s) '$elements' were used in query"
 	},
 	"query_data_test": {
 		"rows_should_exist_positive_feedback": "Correct, results were found in query",
