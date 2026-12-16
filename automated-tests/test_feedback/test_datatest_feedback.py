@@ -1265,8 +1265,35 @@ class TestDataTestFeedback:
         assert result['message']['params'][data_test_class.name_parameter] == 'users'
         assert result['message']['params']['column_name'] == 'status'
         assert result['message']['params']['wrong_positions'] == [
-            {'position': 2, 'expected': 'B', 'actual': 'C'},
-            {'position': 3, 'expected': 'C', 'actual': 'B'}
+            {'position': 2, 'expected_value': 'B', 'actual_value': 'C'},
+            {'position': 3, 'expected_value': 'C', 'actual_value': 'B'}
+        ]
+
+        assert_translates(result)
+
+    def test_expected_values_group_in_order_more_than_three_negative_feedback(self, mock_cursor, data_test_class,
+                                                              assert_translates):
+        mock_cursor.fetchall.side_effect = [
+            [("A",), ("C",), ("B",), ("E",), ("F",)]  # DataTest query result
+        ]
+
+        test = data_test_class(
+            name='users',
+            column_name='status',
+            expected_value=["A", "B", "C", "F", "E"],
+            check_order=True,
+            points=10,
+        )
+        result = test.run(mock_cursor)
+        assert result['is_success'] is False
+        assert result['message']['test_key'] == 'expected_values_group_in_order_more_than_three_negative_feedback'
+        assert result['message']['params'][data_test_class.name_parameter] == 'users'
+        assert result['message']['params']['column_name'] == 'status'
+        assert result['message']['params']['wrong_count'] == 4
+        assert result['message']['params']['wrong_positions'] == [
+            {'position': 2, 'expected_value': 'B', 'actual_value': 'C'},
+            {'position': 3, 'expected_value': 'C', 'actual_value': 'B'},
+            {'position': 4, 'expected_value': 'F', 'actual_value': 'E'}
         ]
 
         assert_translates(result)

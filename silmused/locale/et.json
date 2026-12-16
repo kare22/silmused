@@ -139,14 +139,15 @@
 
 		"expected_values_group_positive_feedback": "Õige, päringu veerus '$column_name' leidusid kõik ja ainult oodatud väärtused",
 		"expected_values_group_missing_negative_feedback": "Vale, päringu veerust '$column_name' ei leitud järgmisi oodatud väärtusi: '$expected_values'",
-		"expected_values_group_unexpected_negative_feedback": "Vale, päringu veerust '$column_name' leiti lubamatuid väärtusi: '$unexpected_values'",
-		"expected_values_group_missing_and_unexpected_negative_feedback": "Vale, päringu veerus '$column_name' puudusid oodatud väärtused: '$expected_values'. Lisaks leiti lubamatuid väärtusi: '$unexpected_values'",
+		"expected_values_group_unexpected_negative_feedback": "Vale, päringu veerust '$column_name' leiti liigseid väärtusi: '$unexpected_values'",
+		"expected_values_group_missing_and_unexpected_negative_feedback": "Vale, päringu veerus '$column_name' puudusid oodatud väärtused: '$expected_values'. Lisaks leiti liigseid väärtusi: '$unexpected_values'",
 
 		"expected_values_group_should_not_exist_positive_feedback": "Õige, päringu veerus '$column_name' ei leitud keelatud väärtusi",
 		"expected_values_group_should_not_exist_negative_feedback": "Vale, päringu veerus '$column_name' leiti järgmised keelatud väärtused: '$found_values'",
 
 		"expected_values_group_in_order_positive_feedback": "Õige, päringu tulemus on järjestatud vastavalt ootustele",
-		"expected_values_group_in_order_negative_feedback": "Vale, päringu tulemuste järjekord ei vasta ootustele: $wrong_positions",
+		"expected_values_group_in_order_negative_feedback": "Vale, päringu veerus '$column_name' tulemuste järjekord ei vasta ootustele: $wrong_positions",
+		"expected_values_group_in_order_more_than_three_negative_feedback": "Vale, päringu veerus '$column_name' tulemuste järjekord ei vasta ootustele $wrong_count. korral, esimesed 3 erinevust: $wrong_positions",
 
 		"test_query_returned_no_rows": "Vale, kontrollpäring ei tagastanud ühtegi rida, mistõttu ei saanud oodatud väärtust '$expected_value' kontrollida",
 		"test_query_returned_more_rows_than_expected": "Vale, kontrollpäring pidi tagastama ühe rea, kuid tagastas '$unexpected_row_count' rida."
@@ -235,14 +236,15 @@
 
 		"expected_values_group_positive_feedback": "Õige, tabeli '$table_name' veerus '$column_name' leidusid kõik ja ainult oodatud väärtused",
 		"expected_values_group_missing_negative_feedback": "Vale, tabeli '$table_name' veerust '$column_name' ei leitud järgmisi oodatud väärtusi: '$expected_values'",
-		"expected_values_group_unexpected_negative_feedback": "Vale, tabeli '$table_name' veerust '$column_name' leiti lubamatuid väärtusi: '$unexpected_values'",
-		"expected_values_group_missing_and_unexpected_negative_feedback": "Vale, tabeli '$table_name' veerus '$column_name' puudusid oodatud väärtused: '$expected_values'. Lisaks leiti lubamatuid väärtusi: '$unexpected_values'",
+		"expected_values_group_unexpected_negative_feedback": "Vale, tabeli '$table_name' veerust '$column_name' leiti liigseid väärtusi: '$unexpected_values'",
+		"expected_values_group_missing_and_unexpected_negative_feedback": "Vale, tabeli '$table_name' veerus '$column_name' puudusid oodatud väärtused: '$expected_values'. Lisaks leiti liigseid väärtusi: '$unexpected_values'",
 
 		"expected_values_group_should_not_exist_positive_feedback": "Õige, tabelis '$table_name' ja veerus '$column_name' ei leitud keelatud väärtusi",
 		"expected_values_group_should_not_exist_negative_feedback": "Vale, tabelis '$table_name' ja veerus '$column_name' leiti järgmised keelatud väärtused: '$found_values'",
 
 		"expected_values_group_in_order_positive_feedback": "Õige, tabelis '$table_name' ja veerus '$column_name' on tulemus järjestatud vastavalt ootustele",
 		"expected_values_group_in_order_negative_feedback": "Vale, tabelis '$table_name' ja veerus '$column_name' tulemuste järjekord ei vasta ootustele: $wrong_positions",
+		"expected_values_group_in_order_more_than_three_negative_feedback": "Vale, vaates '$table_name' ja veerus '$column_name' tulemuste järjekord ei vasta ootustele $wrong_count. korral, esimesed 3 erinevust: $wrong_positions",
 
 		"test_query_returned_no_rows": "Vale, tabeli '$table_name' kontrollpäring ei tagastanud ühtegi rida, mistõttu ei saanud oodatud väärtust '$expected_value' kontrollida",
 		"test_query_returned_more_rows_than_expected": "Vale, kontrollpäring pidi tagastama ühe rea, kuid tagastas '$unexpected_row_count' rida."
@@ -319,14 +321,15 @@
 
 		"expected_values_group_positive_feedback": "Õige, vaate '$view_name' veerus '$column_name' leidusid kõik ja ainult oodatud väärtused",
 		"expected_values_group_missing_negative_feedback": "Vale, vaate '$view_name' veerust '$column_name' ei leitud järgmisi oodatud väärtusi: '$expected_values'",
-		"expected_values_group_unexpected_negative_feedback": "Vale, vaate '$view_name' veerust '$column_name' leiti lubamatuid väärtusi: '$unexpected_values'",
-		"expected_values_group_missing_and_unexpected_negative_feedback": "Vale, vaate '$view_name' veerus '$column_name' puudusid oodatud väärtused: '$expected_values'. Lisaks leiti lubamatuid väärtusi: '$unexpected_values'",
+		"expected_values_group_unexpected_negative_feedback": "Vale, vaate '$view_name' veerust '$column_name' leiti liigseid väärtusi: '$unexpected_values'",
+		"expected_values_group_missing_and_unexpected_negative_feedback": "Vale, vaate '$view_name' veerus '$column_name' puudusid oodatud väärtused: '$expected_values'. Lisaks leiti liigseid väärtusi: '$unexpected_values'",
 
 		"expected_values_group_should_not_exist_positive_feedback": "Õige, vaates '$view_name' ja veerus '$column_name' ei leitud keelatud väärtusi",
 		"expected_values_group_should_not_exist_negative_feedback": "Vale, vaates '$view_name' ja veerus '$column_name' leiti järgmised keelatud väärtused: '$found_values'",
 
 		"expected_values_group_in_order_positive_feedback": "Õige, vaates '$view_name' ja veerus '$column_name' on tulemus järjestatud vastavalt ootustele",
 		"expected_values_group_in_order_negative_feedback": "Vale, vaates '$view_name' ja veerus '$column_name' tulemuste järjekord ei vasta ootustele: $wrong_positions",
+		"expected_values_group_in_order_more_than_three_negative_feedback": "Vale, vaates '$view_name' ja veerus '$column_name' tulemuste järjekord ei vasta ootustele $wrong_count. korral, esimesed 3 erinevust: $wrong_positions",
 
 		"test_query_returned_no_rows": "Vale, vaate '$view_name' kontrollpäring ei tagastanud ühtegi rida, mistõttu ei saanud oodatud väärtust '$expected_value' kontrollida",
 		"test_query_returned_more_rows_than_expected": "Vale, kontrollpäring pidi tagastama ühe rea, kuid tagastas '$unexpected_row_count' rida."

@@ -120,8 +120,8 @@ def check_results_order(actual_list, expected_list):
         if actual[index] != expected_value:
             wrong_positions.append({
                 "position": index + 1,
-                "expected": expected_value,
-                "actual": actual[index]
+                "expected_value": expected_value,
+                "actual_value": actual[index]
             })
 
     return {

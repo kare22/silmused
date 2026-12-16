@@ -273,6 +273,16 @@ class DataTest(TestDefinition):
             if self.check_order:
                 assessment_result = check_results_order(result, expected_values)
                 if assessment_result['assessment'] or len(assessment_result['wrong_positions']) > 0:
+                    if len(assessment_result['wrong_positions']) > 3:
+                        return super().response(
+                            False,
+                            "",
+                            {"test_type": self.test_type,
+                             "test_key": "expected_values_group_in_order_more_than_three_negative_feedback",
+                             "params": {self.name_parameter: self.name, "column_name": self.column_name,
+                                        "wrong_count": len(assessment_result['wrong_positions']),
+                                        "wrong_positions": assessment_result["wrong_positions"][:3]}},
+                        )
                     return super().response(
                         assessment_result['assessment'],
                         {"test_type": self.test_type,
