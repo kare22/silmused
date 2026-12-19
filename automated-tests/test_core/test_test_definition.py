@@ -40,6 +40,11 @@ class TestTestDefinition:
         with pytest.raises(Exception, match='Parameter "points" must be either an integer or a float'):
             ConcreteTestDefinition(name='test', points='not a number')
 
+    @pytest.mark.ci
+    def test_test_definition_rejects_negative_points(self):
+        with pytest.raises(Exception, match='Parameter "points"'):
+            ConcreteTestDefinition(name='test', points=-1)
+
     def test_test_definition_initialization_conflict_expected_value_and_count(self):
         """Test that both expected_value and expected_count cannot be specified."""
         with pytest.raises(Exception, match='Both expected_value and check_count cannot be specified'):

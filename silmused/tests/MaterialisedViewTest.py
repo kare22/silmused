@@ -5,7 +5,7 @@ from silmused.utils import list_to_string
 class MaterialisedViewTest(TestDefinition):
     def __init__(self, name, title=None, column_name=None, arguments=None, expected_value=None, should_exist=True,
                  where=None, description=None, custom_feedback=None, isMaterialized=False, elements=None,
-                 llm_check=False, debug=None, points=0):
+                 llm_check=False, debug=None, points=0, penalty_percent=0):
         if isMaterialized:
             query = f"SELECT * FROM pg_matviews WHERE matviewname = '{name}'"
         else:
@@ -64,6 +64,7 @@ class MaterialisedViewTest(TestDefinition):
             elements=elements,
             llm_check=llm_check,
             debug=debug,
+            penalty_percent=penalty_percent
         )
 
         self.column_name = column_name

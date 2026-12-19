@@ -5,7 +5,8 @@ from silmused.utils import list_to_string
 class ProcedureTest(TestDefinition):
     def __init__(self, name, arguments, title=None, description=None, expected_value=None,
                  expected_count=None, number_of_parameters=None, pre_query=None, after_query=None,
-                 should_exist=True, elements=None, custom_feedback=None, llm_check=False, debug=None, points=0):
+                 should_exist=True, elements=None, custom_feedback=None, llm_check=False,
+                 debug=None, points=0, penalty_percent=0):
         query = f"CALL {name}({list_to_string(arguments)})"
         if after_query is None:
             raise Exception('Parameter "after_query" is required')
@@ -36,6 +37,7 @@ class ProcedureTest(TestDefinition):
             custom_feedback=custom_feedback,
             llm_check=llm_check,
             debug=debug,
+            penalty_percent=penalty_percent
         )
 
         self.number_of_parameters = number_of_parameters

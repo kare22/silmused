@@ -5,7 +5,7 @@ from silmused.utils import list_to_string
 class TriggerTest(TestDefinition):
     def __init__(self, name, title=None, description=None, points=0, arguments=None,
                  custom_feedback=None, manipulation=None, action_timing=None, should_exist=True,
-                 llm_check=False, debug=None):
+                 llm_check=False, debug=None, penalty_percent=0):
 
         query = f"SELECT {list_to_string(arguments)[1:-1] if arguments is not None else '*'} FROM information_schema.triggers WHERE trigger_name = '{name}'"
         if manipulation is not None:
@@ -36,6 +36,7 @@ class TriggerTest(TestDefinition):
             llm_check=llm_check,
             query=query,
             debug=debug,
+            penalty_percent=penalty_percent
         )
 
         self.action_timing = action_timing

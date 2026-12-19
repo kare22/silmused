@@ -2,7 +2,7 @@ from silmused.tests.TestDefinition import TestDefinition
 
 
 class IndexTest(TestDefinition):
-    def __init__(self, name, title=None, description=None, custom_feedback=None, debug=None, points=0):
+    def __init__(self, name, title=None, description=None, custom_feedback=None, debug=None, points=0, penalty_percent=0):
         super().__init__(
             name=name,
             title=title,
@@ -11,6 +11,7 @@ class IndexTest(TestDefinition):
             custom_feedback=custom_feedback,
             query=f"SELECT * FROM pg_indexes WHERE indexname = '{name}'",
             debug=debug,
+            penalty_percent=penalty_percent
         )
         self.test_type = "index_test"
 

@@ -10,10 +10,10 @@ def _sql_text(value):
 
 
 class ConstraintTest(TestDefinition):
-    def __init__(self, name, title=None, column_name=None, arguments=None, constraint_name=None, constraint_type=None,
+    def __init__(self, name, title=None, column_name=None, constraint_name=None, constraint_type=None,
                  description=None,
                  should_exist=True, custom_feedback=None, llm_check=False, debug=None, points=0,
-                 valid_row=None, invalid_row=None):
+                 penalty_percent=0, *, arguments=None, valid_row=None, invalid_row=None):
 
         if column_name is not None and not isinstance(column_name, (str, list)):
             raise AttributeError('Parameter column_name must be list or string')
@@ -85,7 +85,8 @@ class ConstraintTest(TestDefinition):
             should_exist=should_exist,
             custom_feedback=custom_feedback,
             llm_check=llm_check,
-            debug=debug
+            debug=debug,
+            penalty_percent=penalty_percent
         )
 
         # types we have, primary key, foreign key, unique, check

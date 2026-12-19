@@ -71,7 +71,6 @@ class Translator():
         return Template(text).safe_substitute(**kwargs)
 
     def translate_param_positions(self, position_list):
-        print(position_list)
         output = ''
         for (index, feedback) in enumerate(position_list):
             if index == 0:
@@ -83,7 +82,3 @@ class Translator():
 
 def str_to_datetime(dt_str, format='%Y-%m-%d'):
     return datetime.strptime(dt_str, format)
-
-
-# def datetime_to_str(dt, format='MMMM dd, yyyy', loc='en'):
-#    return format_datetime(dt, format=format, locale=loc)

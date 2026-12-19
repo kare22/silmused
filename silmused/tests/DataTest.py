@@ -11,7 +11,8 @@ class DataTest(TestDefinition):
 
     def __init__(self, name, title=None, column_name=None, should_exist=True, where=None, join=None, description=None,
                  expected_value=None, expected_value_query=None, isView=False, column_resolvers=None,
-                 custom_feedback=None, llm_check=False, allow_extra_values=False, check_order=False, debug=None, points=0):
+                 custom_feedback=None, llm_check=False, allow_extra_values=False, check_order=False,
+                 debug=None, points=0, penalty_percent=0):
 
         if column_name is not None and not isinstance(column_name, str):
             raise Exception('Parameter "column_name" must be a string')
@@ -71,6 +72,7 @@ class DataTest(TestDefinition):
             expected_value_query=expected_value_query,
             llm_check=llm_check,
             debug=debug,
+            penalty_percent=penalty_percent
         )
 
         self.column_name = column_name
@@ -273,6 +275,16 @@ class DataTest(TestDefinition):
             if self.check_order:
                 assessment_result = check_results_order(result, expected_values)
                 if assessment_result['assessment'] or len(assessment_result['wrong_positions']) > 0:
+                    if len(assessment_result['wrong_positions']) > 3:
+                        return super().response(
+                            False,
+                            "",
+                            {"test_type": self.test_type,
+                             "test_key": "expected_values_group_in_order_more_than_three_negative_feedback",
+                             "params": {self.name_parameter: self.name, "column_name": self.column_name,
+                                        "wrong_count": len(assessment_result['wrong_positions']),
+                                        "wrong_positions": assessment_result["wrong_positions"][:3]}},
+                        )
                     return super().response(
                         assessment_result['assessment'],
                         {"test_type": self.test_type,

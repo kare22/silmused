@@ -5,7 +5,8 @@ from silmused.utils import *
 class FunctionTest(TestDefinition):
     def __init__(self, name, title=None, arguments=None, column_name=None, where=None, description=None,
                  expected_value=None, expected_count=None, expected_value_query=None, number_of_parameters=None,
-                 should_exist=True, elements=None, custom_feedback=None, llm_check=False, debug=None, points=0):
+                 should_exist=True, elements=None, custom_feedback=None, llm_check=False,
+                 debug=None, points=0, penalty_percent=0):
 
         query = f"SELECT {column_name if column_name is not None else '*'} FROM {name}({list_to_string(arguments if arguments is not None else '')})"
 
@@ -80,7 +81,8 @@ class FunctionTest(TestDefinition):
             custom_feedback=custom_feedback,
             llm_check=llm_check,
             debug=debug,
-            # TODO implement parameters,
+            penalty_percent=penalty_percent
+            # TODO implement parameters
         )
 
         self.number_of_parameters = number_of_parameters

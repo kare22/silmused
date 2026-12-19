@@ -14,6 +14,7 @@
          - [Initialization Parameters](#initialization-parameters)
          - [Database Creation](#database-creation)
          - [Key Methods](#key-methods)
+      + [Results](#results)
       + [TestDefinition](#testdefinition)
          - [Common Methods](#common-methods)
          - [Error Handling](#error-handling)
@@ -52,6 +53,7 @@
    * [Output Format](#output-format)
       + [JSON Structure](#json-structure)
       + [Points Calculation](#points-calculation)
+        - [Percentage Penalties](#percentage-penalties)
       + [Feedback System](#feedback-system)
       + [Result Structure](#result-structure)
    * [Translation System](#translation-system)
@@ -105,20 +107,22 @@ Silmused supports two main testing modes:
 
 ### Core Components
 
-Silmused is built around three main components:
+Silmused is built around four main components:
 
 1. **Runner** - The orchestration engine that:
    - Creates temporary test databases
    - Executes test suites
-   - Formats results into JSON output
    - Manages database connections
+   - Passes test outcomes to `Results` when output is requested
 
-2. **TestDefinition** - The base class for all test types that:
+2. **Results** - Calculates scores, formats feedback, and produces the `OK_V3` JSON report.
+
+3. **TestDefinition** - The base class for all test types that:
    - Provides common parameters and behavior
    - Handles error catching and feedback generation
    - Manages test execution lifecycle
 
-3. **Translator** - The internationalization system that:
+4. **Translator** - The internationalization system that:
    - Provides multi-language feedback messages
    - Supports template-based message formatting
    - Currently supports English and Estonian
@@ -163,7 +167,7 @@ These classes do not inherit from `TestDefinition` as they serve organizational 
 
 ### Runner
 
-The `Runner` class is the primary interface for executing tests. It handles database creation, test execution, and result formatting.
+The `Runner` class is the primary interface for setting up test databases and executing tests. Call `runner.get_results()` to retrieve the report.
 
 #### Initialization Parameters
 
@@ -193,11 +197,17 @@ The Runner automatically:
 
 #### Key Methods
 
-- `get_results()` - Returns JSON-formatted test results in OK_V3 format
+- `get_results()` passes the outcomes to `Results.to_json()` and returns the `OK_V3` JSON string.
 - `_run_tests()` - Executes all tests in sequence
 - `_create_db_from_psql_dump()` - Creates database from pg_dump file
 - `_create_db_from_psql_insert()` - Creates database from SQL script
 - `_create_query_view()` - Creates temporary query_test table for query tests
+
+### Results
+
+[`Results`](silmused/Results.py) turns raw test outcomes into the report for a grading run. `Runner.get_results()` creates a `Results` instance with the outcomes, the configured `Translator`, any pre-evaluation error, and the LLM review flag.
+
+`Results.to_json()` combines scores from standalone tests and individual checks inside a `ChecksLayer`. It scales the regular points to 100 and applies [penalties](#percentage-penalties) before rounding. It also formats test statuses and feedback, preserving the grouping in the final `OK_V3` JSON.
 
 ### TestDefinition
 
@@ -514,7 +524,8 @@ All test classes inherit common parameters from `TestDefinition`. The following 
 | Parameter                           | Type        | Default | Required | Applies to | Description |
 |-------------------------------------|-------------|---------|----------|------------|-------------|
 | `name`                              | string      | -       | **Yes** | All tests | Table/view/function/procedure/trigger/index name. Use lowercase names unless the underlying SQL object was created with quoted case-sensitive identifiers. |
-| `points`                            | int/float   | `0`     | No | All tests | Points awarded for this test. |
+| `points`                            | int/float   | `0`     | No | All tests | Nonnegative points awarded when the test passes. |
+| `penalty_percent`                   | int/float   | `0`     | No | All tests | Percentage points deducted from the grade out of 100 when the test fails. Accepts 0 to 100. A positive penalty requires `points=0`. |
 | `title`                             | string      | `None`  | No | All tests | Test description shown in feedback. |
 | `column_name`                       | string/list | `None`  | No | Varies by test | Column name(s) to test. `DataTest`, `ViewDataTest`, and `QueryDataTest` accept a string only; structure tests (`StructureTest`, `ViewStructureTest`, `QueryStructureTest`) also accept lists. |
 | `should_exist`                      | boolean     | `True`  | No | Most tests | Whether the tested result should exist. For `elements`, `True` means required elements and `False` means banned elements. |
@@ -928,7 +939,7 @@ print(results)
 
 ### JSON Structure
 
-Results are returned as JSON in OK_V3 format:
+`runner.get_results()` returns the `OK_V3` JSON string produced by [`Results`](#results).
 
 ```json
 {
@@ -969,9 +980,36 @@ Results are returned as JSON in OK_V3 format:
 
 ### Points Calculation
 
-- Points are calculated as: `(earned_points / total_points) * 100`
-- If all tests have 0 points, the system treats it as a pass/fail test (100% if all pass, 0% if any fail)
-- Final score is rounded to nearest integer
+The base score is `100 * earned_points / total_points`. The total includes the points available from regular tests, and the earned points come from the regular tests that pass. If the run contains test results and both point totals are zero, the base score is 100. An empty run scores 0. Silmused rounds the final score to the nearest integer after applying any penalties.
+
+#### Percentage Penalties
+
+Set `points=0` and `penalty_percent=10` to deduct 10 percentage points from the grade out of 100 when a test fails. A passing penalty test has no effect on the score. Penalty tests leave the regular point totals unchanged, whether they run on their own or inside a `ChecksLayer`.
+
+```python
+from silmused import StructureTest
+from silmused.ChecksLayer import ChecksLayer
+
+tests = [
+    StructureTest(name='users', title='Users table exists', points=80),
+    StructureTest(name='profiles', title='Profiles table exists', points=20),
+    StructureTest(
+        name='users', column_name='email', title='Email column exists',
+        points=0, penalty_percent=10,
+    ),
+    ChecksLayer(
+        title='Timestamp checks',
+        tests=[
+            StructureTest(
+                name='users', column_name='created_at', title='Created-at column exists',
+                points=0, penalty_percent=20,
+            ),
+        ],
+    ),
+]
+```
+
+Silmused adds the percentage points from all failed penalty tests and subtracts that total from the base score, with a minimum final score of 0. If the student earns 80 regular points in this example, the final score is 70 when only the 10-point penalty applies, 60 when only the 20-point penalty applies, and 50 when both apply (`80 - 10 - 20`). An assignment with a regular maximum of 120 uses the same deduction after scaling the grade to 100.
 
 ### Feedback System
 
@@ -1108,7 +1146,7 @@ Internally, custom feedback is routed through the `custom_feedback.custom_feedba
 
 Automated regression tests live in `automated-tests/`:
 
-- `automated-tests/test_core/` - Unit tests for core classes such as `Runner`, `Translator`, `ChecksLayer`, `ExecuteLayer`, `TitleLayer`, and `TestDefinition`.
+- `automated-tests/test_core/` - Unit tests for core classes such as `Runner`, `Results`, `Translator`, `ChecksLayer`, `ExecuteLayer`, `TitleLayer`, and `TestDefinition`. The [results tests](automated-tests/test_core/test_results.py) cover scoring, grouped checks, and feedback.
 - `automated-tests/test_feedback/` - Feedback tests for every test type and system failure feedback.
 - `automated-tests/integration/` - Integration-style tests using mocked PostgreSQL connections.
 
