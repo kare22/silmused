@@ -1,17 +1,19 @@
 # from silmused.test_cases.query_tests.paring_koik import tests
 #from silmused.test_cases.query_tests.eurovisioon_db.euro_praks_3_1 import tests
 #from silmused.test_cases.query_tests.eurovisioon.euro_praks_6_2 import tests
-from silmused.test_cases.query_tests.eurovisioon.euro_kodu_6_1 import tests
-from silmused.test_cases.query_tests.eurovisioon.euro_querys import querys
+#from silmused.test_cases.query_tests.eurovisioon.euro_kodu_6_1 import tests
+#from silmused.test_cases.query_tests.eurovisioon.euro_querys import querys
 from silmused.Runner import Runner
+from silmused.test_cases.query_tests.uus_male.uus_male_querys import querys
+from silmused.test_cases.query_tests.uus_male.uus_male_kodu_1_1 import tests
 
-file = False
+file = True
 db_user = "postgres"
 test_query = 'query'
-lang = 'en'
+lang = 'et'
 #base_database_path = "silmused/test_cases/ope_createdb.sql"
 #base_database_path = "silmused/test_cases/query_tests/eurovisioon/eurovisioon.sql"
-base_database_path = "silmused/test_cases/eurovisioon_db/kodutoo5.sql"
+base_database_path = "silmused/test_cases/query_tests/uus_male/male27_baas_1612.sql"
 query_sql_path = "silmused/test_cases/query_tests/eurovisioon/query.sql"
 
 file_path = base_database_path
