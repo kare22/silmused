@@ -7,6 +7,8 @@ from silmused.Logger import SilmusedLogger
 class TestDefinition:
 
     test_type = None
+    debug_fields = ('name', 'points', 'penalty_percent', 'test_type')
+
     def __init__(self, name, points, title='', where=None, join=None, column_name=None, should_exist=True, query='',
                  description=None, arguments=None, expected_value=None, expected_character_maximum_length=None,
                  expected_type=None, expected_count=None, pre_query=None, after_query=None, custom_feedback=None,
@@ -55,8 +57,6 @@ class TestDefinition:
         self.logger = SilmusedLogger(debug)
         self.debug = self.logger.debug
         self.penalty_percent=penalty_percent
-
-    debug_fields = ("name", "points", "test_type")
 
     def debug_output(self, result, label="result"):
         self.logger.log_test(self, result, label)

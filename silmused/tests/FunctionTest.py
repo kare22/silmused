@@ -304,9 +304,9 @@ class FunctionTest(TestDefinition):
         query += ")"
         return query
 
-    debug_fields = (
-        'name', 'arguments', 'column_name', 'where', 'description', 'expected_value',
-        'expected_count', 'expected_value_query', 'number_of_parameters', 'should_exist',
-        'elements', 'custom_feedback', 'llm_check', 'points', 'expected_value_list',
-        'expected_value_group', 'expected_min_value', 'expected_max_value', 'test_type',
+    debug_fields = TestDefinition.debug_fields + (
+        'arguments', 'column_name', 'where', 'description', 'expected_value', 'expected_count',
+        'expected_value_query', 'number_of_parameters', 'should_exist', 'elements',
+        'custom_feedback', 'llm_check', 'expected_value_list', 'expected_value_group',
+        'expected_min_value', 'expected_max_value',
     )

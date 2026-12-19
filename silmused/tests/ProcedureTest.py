@@ -198,8 +198,7 @@ class ProcedureTest(TestDefinition):
         query += ")"
         return query
 
-    debug_fields = (
-        'name', 'arguments', 'description', 'expected_value', 'expected_count',
-        'number_of_parameters', 'pre_query', 'after_query', 'should_exist', 'elements',
-        'custom_feedback', 'llm_check', 'points', 'test_type',
+    debug_fields = TestDefinition.debug_fields + (
+        'arguments', 'description', 'expected_value', 'expected_count', 'number_of_parameters',
+        'pre_query', 'after_query', 'should_exist', 'elements', 'custom_feedback', 'llm_check',
     )

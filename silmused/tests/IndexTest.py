@@ -31,6 +31,6 @@ class IndexTest(TestDefinition):
              "params": {"index_name": self.name}}
         )
 
-    debug_fields = (
-        'name', 'description', 'custom_feedback', 'test_type',
+    debug_fields = TestDefinition.debug_fields + (
+        'description', 'custom_feedback',
     )

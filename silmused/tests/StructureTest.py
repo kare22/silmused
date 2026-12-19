@@ -270,8 +270,8 @@ class StructureTest(TestDefinition):
             'Parameter "column_name" must be a list or string'
         )
 
-    debug_fields = (
-        'name', 'arguments', 'column_name', 'description', 'expected_value', 'expected_type',
+    debug_fields = TestDefinition.debug_fields + (
+        'arguments', 'column_name', 'description', 'expected_value', 'expected_type',
         'expected_character_maximum_length', 'should_exist', 'elements', 'custom_feedback',
-        'llm_check', 'points', 'test_type',
+        'llm_check',
     )

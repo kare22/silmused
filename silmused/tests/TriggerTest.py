@@ -136,7 +136,7 @@ class TriggerTest(TestDefinition):
         query += ")"
         return query
 
-    debug_fields = (
-        'name', 'description', 'arguments', 'manipulation', 'action_timing', 'custom_feedback',
-        'llm_check', 'should_exist',
+    debug_fields = TestDefinition.debug_fields + (
+        'description', 'arguments', 'manipulation', 'action_timing', 'custom_feedback', 'llm_check',
+        'should_exist',
     )

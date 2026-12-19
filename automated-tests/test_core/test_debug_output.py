@@ -1,6 +1,7 @@
 from unittest.mock import Mock
 
 from silmused.ExecuteLayer import ExecuteLayer
+from silmused.tests.ConstraintTest import ConstraintTest
 from silmused.tests.DataTest import DataTest
 from silmused.tests.TestDefinition import TestDefinition as _TestDefinition
 
@@ -141,3 +142,18 @@ class TestDebugOutput:
 
         assert capsys.readouterr().out.splitlines() == ['query: SELECT 1']
         cursor.fetchall.assert_not_called()
+
+    def test_all_debug_includes_shared_fields_and_constraint_rows(self, capsys):
+        test = ConstraintTest(
+            name='products', constraint_name='positive_price', constraint_type='CHECK',
+            valid_row={'price': 1}, invalid_row={'price': 0}, penalty_percent=25, debug='ALL',
+        )
+
+        test.debug_output([])
+
+        lines = capsys.readouterr().out.splitlines()
+        for line in (
+            'name: products', 'points: 0', 'penalty_percent: 25', 'test_type: constraint_test',
+            "valid_row: {'price': 1}", "invalid_row: {'price': 0}",
+        ):
+            assert lines.count(line) == 1

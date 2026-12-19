@@ -296,8 +296,7 @@ class MaterialisedViewTest(TestDefinition):
         query += ")"
         return query
 
-    debug_fields = (
-        'name', 'arguments', 'column_name', 'where', 'description', 'expected_value',
-        'should_exist', 'isMaterialized', 'elements', 'custom_feedback', 'llm_check', 'points',
-        'test_type',
+    debug_fields = TestDefinition.debug_fields + (
+        'arguments', 'column_name', 'where', 'description', 'expected_value', 'should_exist',
+        'isMaterialized', 'elements', 'custom_feedback', 'llm_check',
     )

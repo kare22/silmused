@@ -300,7 +300,7 @@ class ConstraintTest(TestDefinition):
             )
         return self.response(False, None, feedback)
 
-    debug_fields = (
-        'name', 'column_name', 'arguments', 'constraint_name', 'constraint_type', 'description',
-        'should_exist', 'custom_feedback', 'llm_check', 'points', 'test_type',
+    debug_fields = TestDefinition.debug_fields + (
+        'column_name', 'arguments', 'constraint_name', 'constraint_type', 'valid_row',
+        'invalid_row', 'description', 'should_exist', 'custom_feedback', 'llm_check',
     )

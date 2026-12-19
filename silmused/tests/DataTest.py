@@ -447,10 +447,9 @@ class DataTest(TestDefinition):
             return f"{query} ORDER BY test_id"
         return query
 
-    debug_fields = (
-        'test_type', 'name', 'arguments', 'column_name', 'where', 'join', 'description',
-        'expected_value', 'expected_count', 'expected_value_query', 'isView', 'column_resolvers',
-        'should_exist', 'elements', 'custom_feedback', 'llm_check', 'points', 'expected_value_list',
-        'allow_extra_values', 'expected_value_group', 'expected_min_value', 'expected_max_value',
-        'check_order',
+    debug_fields = TestDefinition.debug_fields + (
+        'arguments', 'column_name', 'where', 'join', 'description', 'expected_value',
+        'expected_count', 'expected_value_query', 'isView', 'column_resolvers', 'should_exist',
+        'elements', 'custom_feedback', 'llm_check', 'expected_value_list', 'allow_extra_values',
+        'expected_value_group', 'expected_min_value', 'expected_max_value', 'check_order',
     )
