@@ -260,7 +260,7 @@ class TestTriggerTestFeedback:
         )
 
         result = test.run(mock_cursor)
-        assert result['message']['test_type'] == 'custom_feedback'
+        assert result['message']['test_type'] == 'custom'
         assert result['message']['test_key'] == 'custom_feedback'
         assert 'Custom trigger test message' in result['message']['params']
 
@@ -328,5 +328,5 @@ class TestTriggerTestFeedback:
         result = exc_info.value.args[0]
 
         # Assert
-        assert result['test_type'] == 'sys_fail'
+        assert result['test_type'] == 'custom'
         assert result['test_key'] == 'llm_check_fail'

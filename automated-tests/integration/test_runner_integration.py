@@ -50,7 +50,7 @@ class TestRunnerIntegration:
             
             # Mock file validation
             with patch('silmused.Runner.Runner._file_is_valid_pg_insert', return_value=True), \
-                 patch('silmused.Runner.Runner._create_db_from_psql_insert'):
+                 patch('silmused.Runner.Runner._create_db_from_psql_insert', return_value=None):
                 runner = Runner(
                     backup_file_path=test_file,
                     tests=tests,
@@ -95,7 +95,7 @@ class TestRunnerIntegration:
             ]
             
             with patch('silmused.Runner.Runner._file_is_valid_pg_insert', return_value=True), \
-                 patch('silmused.Runner.Runner._create_db_from_psql_insert'):
+                 patch('silmused.Runner.Runner._create_db_from_psql_insert', return_value=None):
                 runner = Runner(
                     backup_file_path=test_file,
                     tests=tests,
@@ -132,7 +132,7 @@ class TestRunnerIntegration:
             ]
             
             with patch('silmused.Runner.Runner._file_is_valid_pg_insert', return_value=True), \
-                 patch('silmused.Runner.Runner._create_db_from_psql_insert'):
+                 patch('silmused.Runner.Runner._create_db_from_psql_insert', return_value=None):
                 runner = Runner(
                     backup_file_path=test_file,
                     tests=tests,
@@ -177,8 +177,8 @@ class TestRunnerIntegration:
             ]
             
             with patch('silmused.Runner.Runner._file_is_valid_pg_insert', return_value=True), \
-                 patch('silmused.Runner.Runner._create_db_from_psql_insert'), \
-                 patch('silmused.Runner.Runner._create_query_view'):
+                 patch('silmused.Runner.Runner._create_db_from_psql_insert', return_value=None), \
+                 patch('silmused.Runner.Runner._create_query_view', return_value=None):
                 runner = Runner(
                     backup_file_path=test_file,
                     tests=tests,

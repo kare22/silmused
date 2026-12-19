@@ -23,29 +23,29 @@ class TestTranslatorIntegration:
         
         # Test structure test messages
         positive = translator.translate(
-            'structure_test',
-            'table_should_exist_positive_feedback',
-            param1='users'
+            'table_structure_test',
+            'structure_should_exist_positive_feedback',
+            table_name='users'
         )
         negative = translator.translate(
-            'structure_test',
-            'table_should_exist_negative_feedback',
-            param1='users'
+            'table_structure_test',
+            'structure_should_exist_negative_feedback',
+            table_name='users'
         )
         
         assert 'users' in positive
         assert 'users' in negative
-        assert 'Correct' in positive or 'Correct' in positive.lower()
-        assert 'Wrong' in negative or 'Wrong' in negative.lower()
+        assert positive.startswith('Correct,')
+        assert negative.startswith('Incorrect,')
 
     def test_translator_estonian_locale(self):
         """Test Estonian locale translations."""
         translator = Translator(locale='et')
         
         result = translator.translate(
-            'structure_test',
-            'table_should_exist_positive_feedback',
-            param1='kasutajad'
+            'table_structure_test',
+            'structure_should_exist_positive_feedback',
+            table_name='kasutajad'
         )
         
         assert isinstance(result, str)
@@ -56,16 +56,16 @@ class TestTranslatorIntegration:
         """Test switching locales dynamically."""
         translator = Translator(locale='en')
         en_result = translator.translate(
-            'structure_test',
-            'table_should_exist_positive_feedback',
-            param1='test'
+            'table_structure_test',
+            'structure_should_exist_positive_feedback',
+            table_name='test'
         )
         
         translator.set_locale('et')
         et_result = translator.translate(
-            'structure_test',
-            'table_should_exist_positive_feedback',
-            param1='test'
+            'table_structure_test',
+            'structure_should_exist_positive_feedback',
+            table_name='test'
         )
         
         assert en_result != et_result  # Should be different translations
@@ -77,8 +77,9 @@ class TestTranslatorIntegration:
         translator = Translator(locale='en')
         
         test_types = [
-            'structure_test',
-            'data_test',
+            'table_structure_test',
+            'table_data_test',
+            'view_structure_test',
             'constraint_test',
             'function_test',
             'procedure_test',
