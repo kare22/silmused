@@ -21,7 +21,7 @@ class StructureTest(TestDefinition):
 
     def __init__(self, name, title=None, column_name=None, arguments=None, expected_value=None, expected_type=None,
                  expected_character_maximum_length=None, should_exist=True, elements=None,
-                 description=None, custom_feedback=None, llm_check=False, debug=None, points=0):
+                 description=None, custom_feedback=None, llm_check=False, debug=None, points=0, penalty_percent=0):
 
         if elements is not None and not self.element_check_is_supported:
             raise ValueError(f"{self.__class__.__name__} does not support element checks")
@@ -55,6 +55,7 @@ class StructureTest(TestDefinition):
             custom_feedback=custom_feedback,
             llm_check=llm_check,
             debug=debug,
+            penalty_percent=penalty_percent
         )
 
         self.column_name = column_name
