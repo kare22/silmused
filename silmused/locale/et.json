@@ -50,8 +50,8 @@
 	},
 
 	"default_feedback": {
-		"default_positive_feedback": "Õige tulemus",
-		"default_negative_feedback": "Vale tulemus"
+		"default_positive_feedback": "Õige, tulemus vastab oodatule",
+		"default_negative_feedback": "Vale, tulemus erineb oodatust"
 	},
 	"function_test": {
 		"function_exists_positive_feedback": "Õige, funktsioon '$param1' on olemas",
@@ -155,7 +155,7 @@
 	"procedure_test": {
 		"procedure_exists_positive_feedback": "Õige, protseduur '$procedure_name' on olemas",
 		"procedure_exists_negative_feedback": "Vale, protseduuri '$procedure_name' ei ole olemas",
-		"procedure_type_positive_feedback": "Õige protseduur '$procedure_name' on PROCEDURE tüüpi",
+		"procedure_type_positive_feedback": "Õige, protseduur '$procedure_name' on PROCEDURE tüüpi",
 		"procedure_type_negative_feedback": "Vale, protseduur '$procedure_name' ei ole PROCEDURE tüüpi",
 		"procedure_parameters_exists_positive_feedback": "Õige, protseduuri '$procedure_name' parameetrite arv on õige",
 		"procedure_parameters_exists_negative_feedback": "Vale, oodati parameetrite arvuks '$number_of_parameters' protseduuril '$procedure_name', aga leiti kogus '$real_result'",
@@ -272,7 +272,7 @@
 		"view_should_exist_negative_feedback": "Vale, vaadet '$param1' ei ole olemas",
 		"view_column_should_exist_positive_feedback": "Õige, veerg '$param1' on olemas vaates '$param2'",
 		"view_column_should_exist_negative_feedback": "Vale, veergu '$param1' ei leitud vaatest '$param2'",
-		"view_should_not_exist_positive_feedback": "Õige, vaade '$param1' ei ole olemas",
+		"view_should_not_exist_positive_feedback": "Õige, vaadet '$param1' ei ole olemas",
 		"view_should_not_exist_negative_feedback": "Vale, vaadet '$param1' ei tohiks olla olemas",
 		"view_column_should_not_exist_positive_feedback": "Õige, veergu '$param1' ei ole olemas vaates '$param2'",
 		"view_column_should_not_exist_negative_feedback": "Vale, veerg '$param1' ei tohiks olla olemas vaatest '$param2'",
@@ -284,7 +284,7 @@
 		"mat_view_should_exist_negative_feedback": "Vale, materialiseeritud vaadet '$param1' ei ole olemas",
 		"mat_view_column_should_exist_positive_feedback": "Õige, veerg '$param1' on olemas materialiseeritud vaates '$param2'",
 		"mat_view_column_should_exist_negative_feedback": "Vale, veergu '$param1' ei leitud materialiseeritud vaatest '$param2'",
-		"mat_view_should_not_exist_positive_feedback": "Õige, materialiseeritud vaade '$param1' ei ole olemas",
+		"mat_view_should_not_exist_positive_feedback": "Õige, materialiseeritud vaadet '$param1' ei ole olemas",
 		"mat_view_should_not_exist_negative_feedback": "Vale, materialiseeritud vaadet '$param1' ei tohiks olla olemas",
 		"mat_view_column_should_not_exist_positive_feedback": "Õige, veergu '$param1' ei ole olemas materialiseeritud vaates '$param2'",
 		"mat_view_column_should_not_exist_negative_feedback": "Vale, veerg '$param1' ei tohiks olla olemas materialiseeritud vaatest '$param2'",
