@@ -1,10 +1,64 @@
 """
 Pytest configuration and fixtures for feedback tests.
 """
-import pytest
+import os
+from contextlib import closing
 from unittest.mock import MagicMock, Mock
 
+import psycopg2
+import pytest
+
+from silmused.Results import Results
 from silmused.Translator import Translator
+
+
+@pytest.fixture
+def postgres_cursor():
+    """Provide an isolated PostgreSQL session for one feedback test."""
+    dsn = os.getenv("SILMUSED_TEST_POSTGRES_DSN")
+    if dsn:
+        connection = psycopg2.connect(dsn)
+    else:
+        try:
+            connection = psycopg2.connect(
+                host="localhost", port=5432, dbname="postgres",
+                user="postgres", password="postgres", connect_timeout=3,
+            )
+        except psycopg2.OperationalError:
+            pytest.skip("Local PostgreSQL unavailable with project defaults. Set SILMUSED_TEST_POSTGRES_DSN.")
+    with closing(connection), connection.cursor() as cursor:
+        yield cursor
+
+
+@pytest.fixture
+def ct_players(postgres_cursor):
+    """Return the cursor with the temporary players table available."""
+    postgres_cursor.execute("""
+        CREATE TEMP TABLE ct_players (
+            id integer PRIMARY KEY,
+            rating integer CONSTRAINT ct_score_range CHECK (rating >= 0)
+        )
+    """)
+    return postgres_cursor
+
+
+@pytest.fixture
+def ct_games(ct_players):
+    """Return the cursor with the temporary games table and its referenced players."""
+    ct_players.execute("""
+        CREATE TEMP TABLE ct_games (
+            id integer PRIMARY KEY,
+            white_player integer REFERENCES ct_players,
+            black_player integer REFERENCES ct_players,
+            home_score integer,
+            away_score integer,
+            note text,
+            minimum_score integer,
+            CONSTRAINT ct_score_range CHECK (home_score >= minimum_score),
+            CONSTRAINT ct_score_pair UNIQUE (home_score, away_score)
+        )
+    """)
+    return ct_players
 
 
 @pytest.fixture
@@ -90,3 +144,20 @@ def assert_feedback_translates_in_all_locales(result):
 @pytest.fixture
 def assert_translates():
     return assert_feedback_translates_in_all_locales
+
+
+@pytest.fixture
+def assert_rendered_feedback_translates():
+    """Render list parameters and custom feedback through the grader in each locale."""
+    renderer = Results([], Translator(), None, None)
+
+    def check(result):
+        assert renderer.translator.data
+        for locale in renderer.translator.data:
+            renderer.translator.set_locale(locale)
+            feedback = renderer._message_to_feedback(result["message"])
+            assert feedback.strip(), locale
+            assert "not supported" not in feedback.lower(), (locale, feedback)
+            assert "$" not in feedback, (locale, feedback)
+
+    return check

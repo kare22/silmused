@@ -1,45 +1,67 @@
 {
 
 	"constraint_test": {
-		"multi_column_name_positive_feedback": "Õige, tabelis on olemas kitsendus veergudel '$param1'",
-		"multi_column_name_negative_feedback": "Vale, tabelis ei ole kitsendust veerul '$param1', peaks olema veerul '$param2'",
-		"multi_column_constraint_name_positive_feedback": "Õige, kitsendus '$param1' on olemas veerul '$param2'",
-		"multi_column_constraint_name_negative_feedback": "Vale, kitsendust '$param1' ei ole olemas veerul '$param2', vaid on veerul '$param3'",
-		"multi_column_constraint_name_column_not_found_positive_feedback": "Õige, kitsendus '$param1' on olemas veerul '$param2'",
-		"multi_column_constraint_name_column_not_found_negative_feedback": "Vale, kitsendust '$param1' ei ole olemas veerul '$param2'",
-		"table_constraint_should_exist_positive_feedback": "Õige, kitsendus on olemas tabelil '$param1'",
-		"table_constraint_should_exist_negative_feedback": "Vale, kitsendust ei ole olemas tabelil '$param1'",
-		"table_column_constraint_should_exist_positive_feedback": "Õige, kitsendus on olemas tabelil '$param1' veerul '$param2'",
-		"table_column_constraint_should_exist_negative_feedback": "Vale, kitsendust ei ole olemas tabelil '$param1' veerul '$param2'",
-		"table_constraint_name_should_exist_positive_feedback": "Õige, kitsendus '$param1' on olemas tabelil '$param2'",
-		"table_constraint_name_should_exist_negative_feedback": "Vale, kitsendust '$param1' ei ole olemas tabelil '$param2'",
-		"table_constraint_type_should_exist_positive_feedback": "Õige, kitsendustüüp '$param1' on olemas tabelil '$param2'",
-		"table_constraint_type_should_exist_negative_feedback": "Vale, kitsendustüüpi '$param1' ei ole olemas tabelil '$param2'",
-		"table_constraint_name_and_type_should_exist_positive_feedback": "Õige, kitsendus '$param1' ja kitsendustüüp '$param2' on olemas tabelil '$param3'",
-		"table_constraint_name_and_type_should_exist_negative_feedback": "Vale, kitsendust '$param1' ja kitsendustüüpi '$param2' ei ole olemas tabelil '$param3'",
-		"table_column_constraint_name_should_exist_positive_feedback": "Õige, kitsendus on olemas tabelil '$param1' veerul '$param2' nimega '$param3'",
-		"table_column_constraint_name_should_exist_negative_feedback": "Vale, kitsendust ei ole olemas tabelil '$param1' veerul '$param2' nimega '$param3'",
-		"table_column_constraint_type_should_exist_positive_feedback": "Õige, kitsendus on olemas tabelil '$param1' veerul '$param2' tüübiga '$param3'",
-		"table_column_constraint_type_should_exist_negative_feedback": "Vale, kitsendust ei ole olemas tabelil '$param1' veerul '$param2' tüübiga '$param3'",
-		"table_column_constraint_name_and_type_should_exist_positive_feedback": "Õige, kitsendus on olemas tabelil '$param1' veerul '$param2' nimega '$param3' ja tüübiga '$param4'",
-		"table_column_constraint_name_and_type_should_exist_negative_feedback": "Vale, kitsendust ei ole olemas tabelil '$param1' veerul '$param2' nimega '$param3' ja tüübiga '$param4'",
-		"table_constraint_should_not_exist_positive_feedback": "Õige, kitsendust ei ole olemas tabelil '$param1'",
-		"table_constraint_should_not_exist_negative_feedback": "Vale, kitsendus on olemas tabelil '$param1'",
-		"table_column_constraint_should_not_exist_positive_feedback": "Õige, kitsendust ei ole olemas tabelil '$param1' veerul '$param2'",
-		"table_column_constraint_should_not_exist_negative_feedback": "Vale, kitsendus on olemas tabelil '$param1' veerul '$param2'",
-		"table_column_constraint_name_should_not_exist_positive_feedback": "Õige, kitsendust ei ole olemas tabelil '$param1' veerul '$param2' nimega '$param3'",
-		"table_column_constraint_name_should_not_exist_negative_feedback": "Vale, kitsendus on olemas tabelil '$param1' veerul '$param2' nimega '$param3'",
-		"table_column_constraint_type_should_not_exist_positive_feedback": "Õige, kitsendust ei ole olemas tabelil '$param1' veerul '$param2' tüübiga '$param3'",
-		"table_column_constraint_type_should_not_exist_negative_feedback": "Vale, kitsendus on olemas tabelil '$param1' veerul '$param2' tüübiga '$param3'",
-		"table_column_constraint_name_and_type_should_not_exist_positive_feedback": "Õige, kitsendust ei ole olemas tabelil '$param1' veerul '$param2' nimega '$param3' ja tüübiga '$param4'",
-		"table_column_constraint_name_and_type_should_not_exist_negative_feedback": "Vale, kitsendus on olemas tabelil '$param1' veerul '$param2' nimega '$param3' ja tüübiga '$param4'",
-		"table_constraint_name_should_not_exist_positive_feedback": "Õige, kitsendus '$param1' ei ole olemas tabelil '$param2'",
-		"table_constraint_name_should_not_exist_negative_feedback": "Vale, kitsendust '$param1' on olemas tabelil '$param2'",
-		"table_constraint_type_should_not_exist_positive_feedback": "Õige, kitsendustüüp '$param1' ei ole olemas tabelil '$param2'",
-		"table_constraint_type_should_not_exist_negative_feedback": "Vale, kitsendustüüpi '$param1' on olemas tabelil '$param2'",
-		"table_constraint_name_and_type_should_not_exist_positive_feedback": "Õige, kitsendus '$param1' ja kitsendustüüp '$param2' ei ole olemas tabelil '$param3'",
-		"table_constraint_name_and_type_should_not_exist_negative_feedback": "Vale, kitsendust '$param1' ja kitsendustüüpi '$param2' on olemas tabelil '$param3'",
-		"custom_feedback": "'$param1'"
+		"custom_feedback": "$message",
+		"check_enforcement_positive_feedback": "Õige, tabelisse '$table_name' sai lisada sobiva rea ja kitsendus '$constraint_name' takistas sobimatu rea lisamist.",
+		"check_valid_row_rejected": "Vale, kitsenduse '$constraint_name' kontrollimiseks antud sobivat rida ei saanud tabelisse '$table_name' lisada.",
+		"check_invalid_row_accepted": "Vale, tabelisse '$table_name' sai lisada sobimatu rea, mille lisamist peaks takistama kitsendus '$constraint_name'.",
+		"check_invalid_row_wrong_error": "Vale, sobimatut rida ei lisatud tabelisse '$table_name', kuid PostgreSQL ei teatanud selle tabeli kitsenduse '$constraint_name' rikkumisest.",
+		"multi_column_name_positive_feedback": "Õige, tabelis '$table_name' on olemas kitsendus veergudel '$column_name'",
+		"multi_column_name_negative_feedback": "Vale, tabelis '$table_name' oodati veergudel '$column_name' kitsendust. Leitud veerud: '$found_columns'.",
+
+		"multi_column_constraint_name_positive_feedback": "Õige, tabelis '$table_name' veerul '$column_name' on olemas kitsendus '$constraint_name'",
+		"multi_column_constraint_name_negative_feedback": "Vale, tabelis '$table_name' oodati veergudel '$column_name' kitsendust nimega '$constraint_name'. Leitud veerud: '$found_columns'.",
+
+		"multi_column_constraint_name_column_not_found_positive_feedback": "Õige, kitsendus '$constraint_name' on olemas veergudel '$column_name'.",
+		"multi_column_constraint_name_column_not_found_negative_feedback": "Vale, tabelis '$table_name' puudub kitsendus nimega '$constraint_name', mis hõlmaks veerge '$column_name'.",
+
+		"table_constraint_should_exist_positive_feedback": "Õige, tabelis '$table_name' on olemas kitsendus.",
+		"table_constraint_should_exist_negative_feedback": "Vale, tabelis '$table_name' puudub kitsendus.",
+
+		"table_column_constraint_should_exist_positive_feedback": "Õige, tabelis '$table_name' on olemas kitsendus veerul '$column_name'.",
+		"table_column_constraint_should_exist_negative_feedback": "Vale, tabelis '$table_name' puudub kitsendus veerul '$column_name'.",
+
+		"table_constraint_name_should_exist_positive_feedback": "Õige, tabelis '$table_name' on olemas kitsendus nimega '$constraint_name'.",
+		"table_constraint_name_should_exist_negative_feedback": "Vale, tabelis '$table_name' puudub kitsendus nimega '$constraint_name'.",
+
+		"table_constraint_type_should_exist_positive_feedback": "Õige, tabelis '$table_name' on olemas '$constraint_type' tüüpi kitsendus.",
+		"table_constraint_type_should_exist_negative_feedback": "Vale, tabelis '$table_name' puudub '$constraint_type' tüüpi kitsendus.",
+
+		"table_constraint_name_and_type_should_exist_positive_feedback": "Õige, tabelis '$table_name' on olemas '$constraint_type' tüüpi kitsendus nimega '$constraint_name'.",
+		"table_constraint_name_and_type_should_exist_negative_feedback": "Vale, tabelis '$table_name' puudub '$constraint_type' tüüpi kitsendus nimega '$constraint_name'.",
+
+		"table_column_constraint_name_should_exist_positive_feedback": "Õige, tabelis '$table_name' on olemas kitsendus nimega '$constraint_name' veerul '$column_name'.",
+		"table_column_constraint_name_should_exist_negative_feedback": "Vale, tabelis '$table_name' puudub kitsendus nimega '$constraint_name' veerul '$column_name'.",
+
+		"table_column_constraint_type_should_exist_positive_feedback": "Õige, tabelis '$table_name' on olemas '$constraint_type' tüüpi kitsendus veerul '$column_name'.",
+		"table_column_constraint_type_should_exist_negative_feedback": "Vale, tabelis '$table_name' puudub '$constraint_type' tüüpi kitsendus veerul '$column_name'.",
+
+		"table_column_constraint_name_and_type_should_exist_positive_feedback": "Õige, tabelis '$table_name' on olemas '$constraint_type' tüüpi kitsendus nimega '$constraint_name' veerul '$column_name'.",
+		"table_column_constraint_name_and_type_should_exist_negative_feedback": "Vale, tabelis '$table_name' puudub '$constraint_type' tüüpi kitsendus nimega '$constraint_name' veerul '$column_name'.",
+
+		"table_constraint_should_not_exist_positive_feedback": "Õige, tabelis '$table_name' puudub kitsendus.",
+		"table_constraint_should_not_exist_negative_feedback": "Vale, tabelis '$table_name' on olemas kitsendus.",
+
+		"table_column_constraint_should_not_exist_positive_feedback": "Õige, tabelis '$table_name' puudub kitsendus veerul '$column_name'.",
+		"table_column_constraint_should_not_exist_negative_feedback": "Vale, tabelis '$table_name' on olemas kitsendus veerul '$column_name'.",
+
+		"table_column_constraint_name_should_not_exist_positive_feedback": "Õige, tabelis '$table_name' puudub kitsendus nimega '$constraint_name' veerul '$column_name'.",
+		"table_column_constraint_name_should_not_exist_negative_feedback": "Vale, tabelis '$table_name' on olemas kitsendus nimega '$constraint_name' veerul '$column_name'.",
+
+		"table_column_constraint_type_should_not_exist_positive_feedback": "Õige, tabelis '$table_name' puudub '$constraint_type' tüüpi kitsendus veerul '$column_name'.",
+		"table_column_constraint_type_should_not_exist_negative_feedback": "Vale, tabelis '$table_name' on olemas '$constraint_type' tüüpi kitsendus veerul '$column_name'.",
+
+		"table_column_constraint_name_and_type_should_not_exist_positive_feedback": "Õige, tabelis '$table_name' puudub '$constraint_type' tüüpi kitsendus nimega '$constraint_name' veerul '$column_name'.",
+		"table_column_constraint_name_and_type_should_not_exist_negative_feedback": "Vale, tabelis '$table_name' on olemas '$constraint_type' tüüpi kitsendus nimega '$constraint_name' veerul '$column_name'.",
+
+		"table_constraint_name_should_not_exist_positive_feedback": "Õige, tabelis '$table_name' puudub kitsendus nimega '$constraint_name'.",
+		"table_constraint_name_should_not_exist_negative_feedback": "Vale, tabelis '$table_name' on olemas kitsendus nimega '$constraint_name'.",
+
+		"table_constraint_type_should_not_exist_positive_feedback": "Õige, tabelis '$table_name' puudub '$constraint_type' tüüpi kitsendus.",
+		"table_constraint_type_should_not_exist_negative_feedback": "Vale, tabelis '$table_name' on olemas '$constraint_type' tüüpi kitsendus.",
+
+		"table_constraint_name_and_type_should_not_exist_positive_feedback": "Õige, tabelis '$table_name' puudub '$constraint_type' tüüpi kitsendus nimega '$constraint_name'.",
+		"table_constraint_name_and_type_should_not_exist_negative_feedback": "Vale, tabelis '$table_name' on olemas '$constraint_type' tüüpi kitsendus nimega '$constraint_name'."
 	},
 	"custom": {
 		"custom_feedback": "$param1",
