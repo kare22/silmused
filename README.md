@@ -14,6 +14,7 @@
          - [Initialization Parameters](#initialization-parameters)
          - [Database Creation](#database-creation)
          - [Key Methods](#key-methods)
+      + [Results](#results)
       + [TestDefinition](#testdefinition)
          - [Common Methods](#common-methods)
          - [Error Handling](#error-handling)
@@ -106,20 +107,22 @@ Silmused supports two main testing modes:
 
 ### Core Components
 
-Silmused is built around three main components:
+Silmused is built around four main components:
 
 1. **Runner** - The orchestration engine that:
    - Creates temporary test databases
    - Executes test suites
-   - Formats results into JSON output
    - Manages database connections
+   - Passes test outcomes to `Results` when output is requested
 
-2. **TestDefinition** - The base class for all test types that:
+2. **Results** - Calculates scores, formats feedback, and produces the `OK_V3` JSON report.
+
+3. **TestDefinition** - The base class for all test types that:
    - Provides common parameters and behavior
    - Handles error catching and feedback generation
    - Manages test execution lifecycle
 
-3. **Translator** - The internationalization system that:
+4. **Translator** - The internationalization system that:
    - Provides multi-language feedback messages
    - Supports template-based message formatting
    - Currently supports English and Estonian
@@ -164,7 +167,7 @@ These classes do not inherit from `TestDefinition` as they serve organizational 
 
 ### Runner
 
-The `Runner` class is the primary interface for executing tests. It handles database creation, test execution, and result formatting.
+The `Runner` class is the primary interface for setting up test databases and executing tests. Call `runner.get_results()` to retrieve the report.
 
 #### Initialization Parameters
 
@@ -194,11 +197,17 @@ The Runner automatically:
 
 #### Key Methods
 
-- `get_results()` - Returns JSON-formatted test results in OK_V3 format
+- `get_results()` passes the outcomes to `Results.to_json()` and returns the `OK_V3` JSON string.
 - `_run_tests()` - Executes all tests in sequence
 - `_create_db_from_psql_dump()` - Creates database from pg_dump file
 - `_create_db_from_psql_insert()` - Creates database from SQL script
 - `_create_query_view()` - Creates temporary query_test table for query tests
+
+### Results
+
+[`Results`](silmused/Results.py) turns raw test outcomes into the report for a grading run. `Runner.get_results()` creates a `Results` instance with the outcomes, the configured `Translator`, any pre-evaluation error, and the LLM review flag.
+
+`Results.to_json()` combines scores from standalone tests and individual checks inside a `ChecksLayer`. It scales the regular points to 100 and applies [penalties](#percentage-penalties) before rounding. It also formats test statuses and feedback, preserving the grouping in the final `OK_V3` JSON.
 
 ### TestDefinition
 
@@ -898,7 +907,7 @@ print(results)
 
 ### JSON Structure
 
-Results are returned as JSON in OK_V3 format:
+`runner.get_results()` returns the `OK_V3` JSON string produced by [`Results`](#results).
 
 ```json
 {
@@ -1105,7 +1114,7 @@ Internally, custom feedback is routed through the `custom_feedback.custom_feedba
 
 Automated regression tests live in `automated-tests/`:
 
-- `automated-tests/test_core/` - Unit tests for core classes such as `Runner`, `Translator`, `ChecksLayer`, `ExecuteLayer`, `TitleLayer`, and `TestDefinition`.
+- `automated-tests/test_core/` - Unit tests for core classes such as `Runner`, `Results`, `Translator`, `ChecksLayer`, `ExecuteLayer`, `TitleLayer`, and `TestDefinition`. The [results tests](automated-tests/test_core/test_results.py) cover scoring, grouped checks, and feedback.
 - `automated-tests/test_feedback/` - Feedback tests for every test type and system failure feedback.
 - `automated-tests/integration/` - Integration-style tests using mocked PostgreSQL connections.
 
