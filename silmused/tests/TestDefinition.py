@@ -93,18 +93,14 @@ class TestDefinition:
             if message_success is None:
                 message_statement = 'Correct'
             elif self.custom_feedback is not None:
-                message_statement = {"test_type": "custom",
-                                     "test_key": "custom_feedback",
-                                     "params": [self.custom_feedback]}
+                message_statement = self._custom_feedback_message()
             else:
                 message_statement = message_success
         else:
             if message_failure is None:
                 message_statement = 'Wrong'
             elif self.custom_feedback is not None:
-                message_statement = {"test_type": "custom",
-                                     "test_key": "custom_feedback",
-                                     "params": [self.custom_feedback]}
+                message_statement = self._custom_feedback_message()
             else:
                 message_statement = message_failure
         if self.debug is not None:
@@ -134,6 +130,9 @@ class TestDefinition:
 
     def _feedback(self, key, params):
         return {"test_type": self.test_type, "test_key": key, "params": params}
+
+    def _custom_feedback_message(self):
+        return {"test_type": "custom", "test_key": "custom_feedback", "params": [self.custom_feedback]}
 
     def _undefined_column_error_feedback(self, sysfeedback):
         split_sys_feedback = sysfeedback.split('"')
@@ -227,14 +226,12 @@ class TestDefinition:
             if self.custom_feedback is None:
                 raise Exception({'test_type': 'custom', 'test_key': 'llm_check_fail'})
             else:
-                raise Exception({'test_type': 'custom', 'test_key': 'custom_feedback',
-                                 "params": [self.custom_feedback]})
+                raise Exception(self._custom_feedback_message())
         if self.should_exist and len(result) == 0:
             if self.custom_feedback is None:
                 raise Exception({'test_type': 'custom', 'test_key': 'llm_check_fail'})
             else:
-                raise Exception({'test_type': 'custom', 'test_key': 'custom_feedback',
-                                 "params": [self.custom_feedback]})
+                raise Exception(self._custom_feedback_message())
 
     def resolve_object_name(self, expected_name, available_objects, object_resolvers):
 

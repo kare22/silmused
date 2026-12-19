@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, Mock
 import psycopg2
 import pytest
 
+from silmused.Runner import Runner
 from silmused.Translator import Translator
 
 
@@ -143,3 +144,21 @@ def assert_feedback_translates_in_all_locales(result):
 @pytest.fixture
 def assert_translates():
     return assert_feedback_translates_in_all_locales
+
+
+@pytest.fixture
+def assert_rendered_feedback_translates():
+    """Render list parameters and custom feedback through the grader in each locale."""
+    runner = Runner.__new__(Runner)
+    runner.translator = Translator()
+
+    def check(result):
+        assert runner.translator.data
+        for locale in runner.translator.data:
+            runner.translator.set_locale(locale)
+            feedback = runner._message_to_feedback(result["message"])
+            assert feedback.strip(), locale
+            assert "not supported" not in feedback.lower(), (locale, feedback)
+            assert "$" not in feedback, (locale, feedback)
+
+    return check
