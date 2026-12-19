@@ -109,19 +109,28 @@ class Results():
             tests.append(output)
         return tests, points_max, points_actual
 
+    @staticmethod
+    def _calculate_score(points_max, points_actual, *, use_praks_fallback):
+        if use_praks_fallback:
+            return 100
+        if points_max == 0:
+            return 0
+        return round(100 * points_actual / points_max)
+
     def to_json(self):
         try:
             tests, points_max, points_actual = self._results_to_object()
-            # TODO Put all logic in points variable
-            praks = True if len(tests) > 0 and points_max == 0 and points_actual == 0 else False
-            if praks:
-                points_max = 1
-                points_actual = 1
+            use_praks_fallback = bool(tests) and points_max == 0 and points_actual == 0
+            score = self._calculate_score(
+                points_max,
+                points_actual,
+                use_praks_fallback=use_praks_fallback,
+            )
 
-            if points_max != 0:
+            if points_max != 0 or use_praks_fallback:
                 output = {
                     "result_type": "OK_V3",
-                    "points": round(100 * points_actual / points_max),
+                    "points": score,
                     "producer": f"silmused {__version__}",
                     "pre_evaluate_error": self._message_to_feedback(
                         self.pre_evaluate_error) if self.pre_evaluate_error is not None else None,
@@ -131,7 +140,7 @@ class Results():
             else:
                 output = {
                     "result_type": "OK_V3",
-                    "points": 0,
+                    "points": score,
                     "producer": f"silmused {__version__}",
                     "pre_evaluate_error": self._message_to_feedback(
                         self.pre_evaluate_error) if self.pre_evaluate_error is not None else None,
