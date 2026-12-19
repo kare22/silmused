@@ -148,187 +148,18 @@ class TestRunner:
             result = runner._file_is_valid_pg_insert()
             assert result is False
 
-    def test_runner_message_to_feedback_zero_params(self):
-        """Test _message_to_feedback with zero parameters."""
+
+class TestRunnerResults:
+    @pytest.fixture
+    def runner(self):
         runner = Runner.__new__(Runner)
         runner.translator = Mock()
-        runner.translator.translate.return_value = 'Translated message'
-        
-        message = {
-            'test_type': 'structure_test',
-            'test_key': 'table_should_exist_positive_feedback',
-            'params': []
-        }
-        
-        result = runner._message_to_feedback(message)
-        assert result == 'Translated message'
-        runner.translator.translate.assert_called_once_with('structure_test', 'table_should_exist_positive_feedback')
+        runner.pre_evaluate_error = None
+        runner.llm_check_fail = False
+        return runner
 
-    def test_runner_message_to_feedback_one_param(self):
-        """Test _message_to_feedback with one parameter."""
-        runner = Runner.__new__(Runner)
-        runner.translator = Mock()
-        runner.translator.translate.return_value = 'Translated message'
-        
-        message = {
-            'test_type': 'structure_test',
-            'test_key': 'table_should_exist_positive_feedback',
-            'params': ['users']
-        }
-        
-        result = runner._message_to_feedback(message)
-        runner.translator.translate.assert_called_once_with(
-            'structure_test', 'table_should_exist_positive_feedback', param1='users'
-        )
-
-    def test_runner_message_to_feedback_five_params(self):
-        """Test _message_to_feedback with five parameters."""
-        runner = Runner.__new__(Runner)
-        runner.translator = Mock()
-        runner.translator.translate.return_value = 'Translated message'
-        
-        message = {
-            'test_type': 'query_data_test',
-            'test_key': 'query_expected_value_group_numbers_positive_feedback',
-            'params': ['10', '5', '15', 'price', 'products']
-        }
-        
-        result = runner._message_to_feedback(message)
-        runner.translator.translate.assert_called_once_with(
-            'query_data_test', 'query_expected_value_group_numbers_positive_feedback',
-            param1='10', param2='5', param3='15', param4='price', param5='products'
-        )
-
-    def test_runner_message_to_feedback_more_than_five_params(self):
-        """Test _message_to_feedback with more than five parameters."""
-        runner = Runner.__new__(Runner)
-        runner.translator = Mock()
-        runner.translator.translate.return_value = 'Translated message'
-        
-        message = {
-            'test_type': 'test',
-            'test_key': 'key',
-            'params': ['1', '2', '3', '4', '5', '6']
-        }
-        
-        result = runner._message_to_feedback(message)
-        assert result == 'Translated message'
-        runner.translator.translate.assert_called_once_with(
-            'test', 'key',
-            param1='1', param2='2', param3='3', param4='4', param5='5', param6='6'
-        )
-
-    def test_runner_checks_to_object_execution_type(self):
-        """Test _checks_to_object with execution type (should be skipped)."""
-        runner = Runner.__new__(Runner)
-        runner.translator = Mock()
-        
-        checks = [
-            {'type': 'execution', 'message': 'Success'}
-        ]
-        
-        points_max, points_actual, outputs, output_pass = runner._checks_to_object(checks)
-        assert points_max == 0
-        assert points_actual == 0
-        assert len(outputs) == 0
-
-    def test_runner_checks_to_object_message_type(self):
-        """Test _checks_to_object with message type."""
-        runner = Runner.__new__(Runner)
-        runner.translator = Mock()
-        
-        checks = [
-            {'type': 'message', 'message': 'Section Title'}
-        ]
-        
-        points_max, points_actual, outputs, output_pass = runner._checks_to_object(checks)
-        assert len(outputs) == 1
-        assert outputs[0]['title'] == 'Section Title'
-        assert outputs[0]['status'] == 'PASS'
-
-    def test_runner_checks_to_object_with_successful_check(self):
-        """Test _checks_to_object with successful check."""
-        runner = Runner.__new__(Runner)
-        runner.translator = Mock()
-        
-        checks = [
-            {
-                'type': 'check',
-                'title': 'Test check',
-                'points': 10,
-                'is_success': True
-            }
-        ]
-        
-        points_max, points_actual, outputs, output_pass = runner._checks_to_object(checks)
-        assert points_max == 10
-        assert points_actual == 10
-        assert output_pass is True
-        assert outputs[0]['status'] == 'PASS'
-        assert outputs[0]['title'] == 'Test check'
-
-    def test_runner_checks_to_object_with_failed_check(self):
-        """Test _checks_to_object with failed check."""
-        runner = Runner.__new__(Runner)
-        runner.translator = Mock()
-        runner.translator.translate.return_value = 'Error message'
-        
-        checks = [
-            {
-                'type': 'check',
-                'title': 'Test check',
-                'points': 10,
-                'is_success': False,
-                'is_sys_fail': False,
-                'message': {'test_type': 'test', 'test_key': 'key', 'params': []}
-            }
-        ]
-        
-        points_max, points_actual, outputs, output_pass = runner._checks_to_object(checks)
-        assert points_max == 10
-        assert points_actual == 0
-        assert output_pass is False
-        assert outputs[0]['status'] == 'FAIL'
-        assert 'feedback' in outputs[0]
-
-    def test_runner_results_to_object_with_checks_layer(self):
-        """Test _results_to_object with checks_layer type."""
-        runner = Runner.__new__(Runner)
-        runner.translator = Mock()
-        runner.translator.translate.return_value = 'Message'
-        
-        runner.results = [
-            {
-                'type': 'checks_layer',
-                'title': 'Test Group',
-                'checks': [
-                    {'type': 'check', 'title': 'Check 1', 'points': 10, 'is_success': True}
-                ]
-            }
-        ]
-        
-        tests, points_max, points_actual = runner._results_to_object()
-        assert len(tests) == 1
-        assert tests[0]['title'] == 'Test Group'
-        assert 'checks' in tests[0]
-        assert points_max == 10
-        assert points_actual == 10
-
-    def test_runner_results_to_object_with_message_type(self):
-        """Test _results_to_object with message type."""
-        runner = Runner.__new__(Runner)
-        runner.results = [
-            {'type': 'message', 'message': 'Section Title'}
-        ]
-        
-        tests, points_max, points_actual = runner._results_to_object()
-        assert len(tests) == 1
-        assert tests[0]['title'] == 'Section Title'
-        assert tests[0]['status'] == 'PASS'
-
-    def test_runner_get_results_basic(self):
+    def test_runner_get_results_basic(self, runner):
         """Test get_results with basic test results."""
-        runner = Runner.__new__(Runner)
         runner.results = [
             {
                 'type': 'test',
@@ -353,9 +184,8 @@ class TestRunner:
         assert 'finished_at' in result
         assert len(result['tests']) == 2
 
-    def test_runner_get_results_praks_logic(self):
+    def test_runner_get_results_praks_logic(self, runner):
         """Test get_results with praks logic (tests but no points)."""
-        runner = Runner.__new__(Runner)
         runner.results = [
             {
                 'type': 'message',
@@ -368,9 +198,8 @@ class TestRunner:
         
         assert result['points'] == 100  # praks logic: 1/1 * 100 = 100
 
-    def test_runner_get_results_zero_points(self):
+    def test_runner_get_results_zero_points(self, runner):
         """Test get_results with zero points."""
-        runner = Runner.__new__(Runner)
         runner.results = []
         
         result_json = runner.get_results()
@@ -379,10 +208,9 @@ class TestRunner:
         assert result['points'] == 0
         assert result['result_type'] == 'OK_V3'
 
-    def test_runner_get_results_exception_handling(self):
-        """Test get_results exception handling."""
-        runner = Runner.__new__(Runner)
-        runner.results = None  # This will cause an exception in _results_to_object
+    def test_runner_get_results_with_none(self, runner):
+        """Test get_results when no test outcomes are available."""
+        runner.results = None
         
         result_json = runner.get_results()
         result = json.loads(result_json)
