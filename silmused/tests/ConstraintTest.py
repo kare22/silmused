@@ -103,8 +103,7 @@ class ConstraintTest(TestDefinition):
     def execute(self, cursor):
         cursor.execute(self.query)
         result = cursor.fetchall()
-        if self.debug is not None:
-            self.debug_output(result)
+        self.debug_output(result)
 
         if self.should_exist and not result and isinstance(self.column_name, list):
             column_feedback = self.check_columns(cursor)
@@ -301,23 +300,7 @@ class ConstraintTest(TestDefinition):
             )
         return self.response(False, None, feedback)
 
-    def debug_output(self, result):
-        print('CONSTRAINT TEST DEBUG: ')
-        if self.debug == 'DEBUG':
-            if self.title is not None: print(f"Test title: {self.title}")
-            print(f"query: {self.query}")
-            print(f"result: {result}")
-        if self.debug == 'ALL':
-            if self.name is not None: print(f"name: {self.name}")
-            if self.column_name is not None: print(f"column_name: {self.column_name}")
-            if self.arguments is not None: print(f"arguments: {self.arguments}")
-            if self.constraint_name is not None: print(f"constraint_name: {self.constraint_name}")
-            if self.constraint_type is not None: print(f"constraint_type: {self.constraint_type}")
-            if self.description is not None: print(f"description: {self.description}")
-            if self.should_exist is not None: print(f"should_exist: {self.should_exist}")
-            if self.custom_feedback is not None: print(f"custom_feedback: {self.custom_feedback}")
-            if self.llm_check is not None: print(f"llm_check: {self.llm_check}")
-            if self.points is not None: print(f"points: {self.points}")
-            if self.test_type is not None: print(f"test_type: {self.test_type}")
-        if self.debug not in ['DEBUG', 'ALL']:
-            print(f"Warning! {self.debug} is not valid debug level, choose 'DEBUG' or 'ALL'")
+    debug_fields = (
+        'name', 'column_name', 'arguments', 'constraint_name', 'constraint_type', 'description',
+        'should_exist', 'custom_feedback', 'llm_check', 'points', 'test_type',
+    )

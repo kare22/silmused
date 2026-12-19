@@ -51,8 +51,7 @@ class TriggerTest(TestDefinition):
         cursor.execute(self.query)
         result = cursor.fetchall()
 
-        if self.debug is not None:
-            self.debug_output(result)
+        self.debug_output(result)
 
         if self.should_exist:
             if self.manipulation is not None:
@@ -137,21 +136,7 @@ class TriggerTest(TestDefinition):
         query += ")"
         return query
 
-    def debug_output(self, result):
-        print('TRIGGER TEST DEBUG: ')
-        if self.debug == 'DEBUG':
-            if self.title is not None: print(f"Test title: {self.title}")
-            print(f"query: {self.query}")
-            print(f"result: {result}")
-        if self.debug == 'ALL':
-            if self.title is not None: print(f"Test title: {self.title}")
-            if self.name is not None: print(f"name: {self.name}")
-            if self.description is not None: print(f"description: {self.description}")
-            if self.arguments is not None: print(f"arguments: {self.arguments}")
-            if self.manipulation is not None: print(f"manipulations: {self.manipulation}")
-            if self.action_timing is not None: print(f"action_timing: {self.action_timing}")
-            if self.custom_feedback is not None: print(f"custom_feedback: {self.custom_feedback}")
-            if self.llm_check is not None: print(f"llm_check: {self.llm_check}")
-            if self.should_exist is not None: print(f"should_exist: {self.should_exist}")
-        if self.debug not in ['DEBUG', 'ALL']:
-            print(f"Warning! {self.debug} is not valid debug level, choose 'DEBUG' or 'ALL'")
+    debug_fields = (
+        'name', 'description', 'arguments', 'manipulation', 'action_timing', 'custom_feedback',
+        'llm_check', 'should_exist',
+    )

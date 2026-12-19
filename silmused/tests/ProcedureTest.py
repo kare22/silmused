@@ -75,7 +75,7 @@ class ProcedureTest(TestDefinition):
 
         result = cursor.fetchall()
 
-        if self.debug is not None: self.debug_output(result)
+        self.debug_output(result)
 
         # Result assessment
         if self.elements is not None:
@@ -126,9 +126,7 @@ class ProcedureTest(TestDefinition):
         query = f"SELECT * FROM pg_catalog.pg_proc WHERE proname='{self.name}'"
         cursor.execute(query)
         result = cursor.fetchall()
-        if self.debug is not None:
-            print(f"query: {query}")
-            print(f"result: {result}")
+        self.logger.log_query(query, result=result)
 
         # Result assessment
         if len(result) <= 0:
@@ -147,9 +145,7 @@ class ProcedureTest(TestDefinition):
         query = f"SELECT routine_name FROM information_schema.routines WHERE routine_type = 'PROCEDURE' AND routine_name='{self.name}'"
         cursor.execute(query)
         result = cursor.fetchall()
-        if self.debug is not None:
-            print(f"query: {query}")
-            print(f"result: {result}")
+        self.logger.log_query(query, result=result)
 
         # Result assessment
         if not len(result) > 0:
@@ -168,9 +164,7 @@ class ProcedureTest(TestDefinition):
         query = f"SELECT pronargs FROM pg_catalog.pg_proc WHERE proname='{self.name}'"
         cursor.execute(query)
         number_of_parameters_result = cursor.fetchall()[0][0]
-        if self.debug is not None:
-            print(f"query: {query}")
-            print(f"number_of_parameters_result: {number_of_parameters_result}")
+        self.logger.log_query(query, number_of_parameters_result=number_of_parameters_result)
 
         # Result assessment
         if not number_of_parameters_result == self.number_of_parameters:
@@ -204,27 +198,8 @@ class ProcedureTest(TestDefinition):
         query += ")"
         return query
 
-    def debug_output(self, result):
-        print('PROCEDURE TEST DEBUG: ')
-        if self.debug == 'DEBUG':
-            if self.title is not None: print(f"Test title: {self.title}")
-            print(f"query: {self.query}")
-            print(f"result: {result}")
-        if self.debug == 'ALL':
-            if self.name is not None: print(f"name: {self.name}")
-            if self.arguments is not None: print(f"arguments: {self.arguments}")
-            if self.description is not None: print(f"description: {self.description}")
-            if self.expected_value is not None: print(f"expected_value: {self.expected_value}")
-            if self.expected_count is not None: print(f"expected_count: {self.expected_count}")
-            if self.number_of_parameters is not None: print(f"number_of_parameters: {self.number_of_parameters}")
-            if self.pre_query is not None: print(f"pre_query: {self.pre_query}")
-            if self.after_query is not None: print(f"after_query: {self.after_query}")
-            if self.should_exist is not None: print(f"should_exist: {self.should_exist}")
-            if self.elements is not None: print(f"elements: {self.elements}")
-            if self.custom_feedback is not None: print(f"custom_feedback: {self.custom_feedback}")
-            if self.llm_check is not None: print(f"llm_check: {self.llm_check}")
-            if self.points is not None: print(f"points: {self.points}")
-            if self.test_type is not None: print(f"test_type: {self.test_type}")
-        if self.debug not in ['DEBUG', 'ALL']:
-            print(self.debug == 'DEBUG', self.debug == 'ALL')
-            print(f"Warning! {self.debug} is not valid debug level, choose 'DEBUG' or 'ALL'")
+    debug_fields = (
+        'name', 'arguments', 'description', 'expected_value', 'expected_count',
+        'number_of_parameters', 'pre_query', 'after_query', 'should_exist', 'elements',
+        'custom_feedback', 'llm_check', 'points', 'test_type',
+    )

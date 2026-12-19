@@ -1,18 +1,19 @@
 import sys
 
+from silmused.Logger import SilmusedLogger
+
 
 class ExecuteLayer:
     def __init__(self, query, debug=None):
         self.query = query
-        self.debug = debug
+        self.logger = SilmusedLogger(debug)
+        self.debug = self.logger.debug
 
     def run(self, cursor):
         try:
             cursor.execute(self.query)
 
-            if self.debug is not None:
-                print(f"query: {self.query}")
-                print(f"result: {cursor.fetchall()}")
+            self.logger.log_query(self.query)
 
             return {
                 'type': 'execution',
@@ -22,8 +23,7 @@ class ExecuteLayer:
         except:
             cursor.execute('ROLLBACK')
 
-            if self.debug is not None:
-                print(f"sys_error: {sys.exc_info()}")
+            self.logger.log_error(self.query)
 
             return {
                 'type': 'execution',

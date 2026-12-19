@@ -69,7 +69,7 @@ class TestDebugOutput:
         assert 'column_name: price' in captured.out
         assert 'expected_value: [1, 10]' in captured.out
         assert 'points: 10' in captured.out
-        assert 'test_type: data_test' in captured.out
+        assert 'test_type: table_data_test' in captured.out
         assert 'FEEDBACK DEBUG:' in captured.out
         assert 'is_success: True' in captured.out
 
@@ -116,6 +116,7 @@ class TestDebugOutput:
         captured = capsys.readouterr()
 
         assert result['message'] == 'Success'
+        mock_cursor.fetchall.assert_not_called()
         assert 'query: SELECT 1' in captured.out
 
     def test_execute_layer_debug_outputs_system_error(self, capsys):
@@ -129,3 +130,14 @@ class TestDebugOutput:
         assert result['message'] == 'Failure'
         assert 'sys_error:' in captured.out
         assert 'debug failure' in captured.out
+
+    def test_debug_is_isolated_between_layers(self, capsys):
+        verbose = ExecuteLayer('SELECT 1', debug='all')
+        silent = ExecuteLayer('SELECT 2')
+        cursor = Mock()
+
+        verbose.run(cursor)
+        silent.run(cursor)
+
+        assert capsys.readouterr().out.splitlines() == ['query: SELECT 1']
+        cursor.fetchall.assert_not_called()

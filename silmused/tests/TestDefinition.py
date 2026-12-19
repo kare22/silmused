@@ -1,6 +1,8 @@
 import sys
 import re
 
+from silmused.Logger import SilmusedLogger
+
 
 class TestDefinition:
 
@@ -50,8 +52,14 @@ class TestDefinition:
         self.column_name_fallback = column_name_fallback
         self.expected_value_query = expected_value_query
         self.llm_check = llm_check
-        self.debug = debug.upper() if debug is not None else debug
+        self.logger = SilmusedLogger(debug)
+        self.debug = self.logger.debug
         self.penalty_percent=penalty_percent
+
+    debug_fields = ("name", "points", "test_type")
+
+    def debug_output(self, result, label="result"):
+        self.logger.log_test(self, result, label)
 
     def query_builder(self, query):
         query_builder = query
@@ -75,12 +83,7 @@ class TestDefinition:
             return self.execute(cursor)
         except:
             cursor.execute('ROLLBACK')
-            if self.debug is not None:
-                if self.debug == 'DEBUG' or self.debug == 'ALL':
-                    print('SYS ERROR DEBUG:')
-                    print(sys.exc_info())
-                    print('ERROR QUERY:')
-                    print(self.query)
+            self.logger.log_error(self.query)
             if 'UndefinedColumn' in str(sys.exc_info()[0]):
                 return self._undefined_column_error_feedback(str(sys.exc_info()[1]))
             if 'UndefinedTable' in str(sys.exc_info()[0]):
@@ -112,17 +115,10 @@ class TestDefinition:
                 message_statement = self._custom_feedback_message()
             else:
                 message_statement = message_failure
-        if self.debug is not None:
-            print('\nFEEDBACK DEBUG:')
-            if self.debug == 'DEBUG':
-                print(f"Feedback: {message_statement}\n")
-            if self.debug == 'ALL':
-                if self.title is not None: print(f"title: {self.title}")
-                if is_success is not None: print(f"is_success: {is_success}")
-                if self.points is not None: print(f"points: {self.points}")
-                if self.description is not None: print(f"description: {self.description}")
-                if is_sys_fail is not None: print(f"is_sys_fail: {is_sys_fail}")
-                print(f"Feedback: {message_statement}\n")
+        self.logger.log_feedback(
+            message_statement, title=self.title, is_success=is_success,
+            points=self.points, description=self.description, is_sys_fail=is_sys_fail,
+        )
 
         return {
             'is_success': is_success,

@@ -104,8 +104,7 @@ class DataTest(TestDefinition):
         cursor.execute(self.query)
         result = cursor.fetchall()
 
-        if self.debug is not None:
-            self.debug_output(result)
+        self.debug_output(result)
 
         if self.expected_value is None:
             return self._assess_result_existence(result)
@@ -448,38 +447,10 @@ class DataTest(TestDefinition):
             return f"{query} ORDER BY test_id"
         return query
 
-    def debug_output(self, result):
-        print('DATA TEST DEBUG: ')
-        if self.debug in ['DEBUG','ALL']:
-            if self.title is not None: print(f"Test title: {self.title}")
-            print(f"query: {self.query}")
-            print(f"result: {result}")
-        if self.debug == 'ALL':
-            if self.test_type is not None: print(f"test_type: {self.test_type}")
-            if self.name is not None: print(f"name: {self.name}")
-            if self.arguments is not None: print(f"arguments: {self.arguments}")
-            if self.column_name is not None: print(f"column_name: {self.column_name}")
-            if self.where is not None: print(f"where: {self.where}")
-            if self.join is not None: print(f"join: {self.join}")
-            if self.description is not None: print(f"description: {self.description}")
-            if self.expected_value is not None: print(f"expected_value: {self.expected_value}")
-            if self.expected_value is not None: print(f"normalized_expected_value: {normalize_expected_value(self.expected_value)}")
-            if self.expected_count is not None: print(f"expected_count: {self.expected_count}")
-            if self.expected_value_query is not None: print(f"expected_value_query: {self.expected_value_query}")
-            if self.expected_value_query is not None: print(
-                f"expected_value_query_result: {self.expected_value_query_result}")
-            if self.isView is not None: print(f"isView: {self.isView}")
-            if self.column_resolvers is not None: print(f"column_resolvers: {self.column_resolvers}")
-            if self.should_exist is not None: print(f"should_exist: {self.should_exist}")
-            if self.elements is not None: print(f"elements: {self.elements}")
-            if self.custom_feedback is not None: print(f"custom_feedback: {self.custom_feedback}")
-            if self.llm_check is not None: print(f"llm_check: {self.llm_check}")
-            if self.points is not None: print(f"points: {self.points}")
-            if self.expected_value_list is not None: print(f"expected_value_list: {self.expected_value_list}")
-            if self.allow_extra_values is not None: print(f"allow_extra_values: {self.allow_extra_values}")
-            if self.expected_value_group is not None: print(f"expected_value_group: {self.expected_value_group}")
-            if self.expected_min_value is not None: print(f"expected_min_value: {self.expected_min_value}")
-            if self.expected_max_value is not None: print(f"expected_max_value: {self.expected_max_value}")
-            if self.check_order is not None: print(f"check_order: {self.check_order}")
-        if self.debug not in ['DEBUG', 'ALL']:
-            print(f"Warning! {self.debug} is not valid debug level, choose 'DEBUG' or 'ALL'")
+    debug_fields = (
+        'test_type', 'name', 'arguments', 'column_name', 'where', 'join', 'description',
+        'expected_value', 'expected_count', 'expected_value_query', 'isView', 'column_resolvers',
+        'should_exist', 'elements', 'custom_feedback', 'llm_check', 'points', 'expected_value_list',
+        'allow_extra_values', 'expected_value_group', 'expected_min_value', 'expected_max_value',
+        'check_order',
+    )

@@ -67,22 +67,19 @@ class StructureTest(TestDefinition):
         if self.element_check_is_supported and self.elements is not None:
             problematic_elements = self._find_problematic_elements(cursor)
 
-            if self.debug is not None:
-                self.debug_output(problematic_elements, label="problematic elements")
+            self.debug_output(problematic_elements, label="problematic elements")
 
             return self._assess_elements(problematic_elements)
 
         if isinstance(self.column_name, list):
             problematic_columns = self._find_problematic_columns(cursor)
-            if self.debug is not None:
-                self.debug_output(problematic_columns, label="problematic columns")
+            self.debug_output(problematic_columns, label="problematic columns")
             return self._assess_columns(problematic_columns)
 
         cursor.execute(self.query)
         result = cursor.fetchall()
 
-        if self.debug is not None:
-            self.debug_output(result)
+        self.debug_output(result)
 
         # Result Assessment
         if self.expected_value is None and self.expected_type is None:
@@ -273,27 +270,8 @@ class StructureTest(TestDefinition):
             'Parameter "column_name" must be a list or string'
         )
 
-    def debug_output(self, result, label="result"):
-        print(f"{self.test_type.replace('_', ' ').upper()} DEBUG:")
-        if self.debug in ['DEBUG', 'ALL']:
-            if self.title is not None: print(f"Test title: {self.title}")
-            if label == "result":
-                print(f"query: {self.query}")
-            print(f"{label}: {result}")
-        if self.debug == 'ALL':
-            if self.name is not None: print(f"name: {self.name}")
-            if self.arguments is not None: print(f"arguments: {self.arguments}")
-            if self.column_name is not None: print(f"column_name: {self.column_name}")
-            if self.description is not None: print(f"description: {self.description}")
-            if self.expected_value is not None: print(f"expected_value: {self.expected_value}")
-            if self.expected_type is not None: print(f"expected_type: {self.expected_type}")
-            if self.expected_character_maximum_length is not None: print(
-                f"expected_character_maximum_length: {self.expected_character_maximum_length}")
-            if self.should_exist is not None: print(f"should_exist: {self.should_exist}")
-            if self.elements is not None: print(f"elements: {self.elements}")
-            if self.custom_feedback is not None: print(f"custom_feedback: {self.custom_feedback}")
-            if self.llm_check is not None: print(f"llm_check: {self.llm_check}")
-            if self.points is not None: print(f"points: {self.points}")
-            if self.test_type is not None: print(f"test_type: {self.test_type}")
-        if self.debug not in ['DEBUG', 'ALL']:
-            print(f"Warning! {self.debug} is not valid debug level, choose 'DEBUG' or 'ALL'")
+    debug_fields = (
+        'name', 'arguments', 'column_name', 'description', 'expected_value', 'expected_type',
+        'expected_character_maximum_length', 'should_exist', 'elements', 'custom_feedback',
+        'llm_check', 'points', 'test_type',
+    )
