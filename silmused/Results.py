@@ -36,12 +36,26 @@ class Results():
             feedback = self.translator.translate(message['test_type'], message['test_key'])
         return feedback
 
+    @staticmethod
+    def _score_contribution(outcome):
+        passed = outcome.get('is_success')
+        penalty_percent = outcome.get('penalty_percent', 0)
+
+        if penalty_percent > 0:
+            return 0, 0, 0 if passed else penalty_percent
+
+        points = outcome.get('points')
+        if points is None:
+            points = 0
+        return points, points if passed else 0, 0
+
     def _checks_to_object(self, checks):
         outputs = []
         output_pass = True
 
         points_max = 0
         points_actual = 0
+        total_penalty_percent = 0
 
         for check in checks:
             if check.get('type') == 'execution':
@@ -53,9 +67,10 @@ class Results():
                 })
                 continue
 
-            points = check.get('points') if check.get('points') is not None else 0
-            points_max += points
-            points_actual += points if check.get('is_success') else 0
+            maximum, earned, penalty = self._score_contribution(check)
+            points_max += maximum
+            points_actual += earned
+            total_penalty_percent += penalty
 
             output = {}
             output["title"] = check.get('title')
@@ -69,15 +84,17 @@ class Results():
                 output["feedback"] = ''
             outputs.append(output)
 
-        return points_max, points_actual, outputs, output_pass
+        return points_max, points_actual, outputs, output_pass, total_penalty_percent
 
     def _results_to_object(self):
         tests = []
 
         points_max = 0
         points_actual = 0
+        total_penalty_percent = 0
+
         if self.results is None:
-            return tests, points_max, points_actual
+            return tests, points_max, points_actual, total_penalty_percent
         for result in self.results:
             if result.get('type') == 'execution':
                 continue
@@ -90,41 +107,44 @@ class Results():
 
             output = {}
             if result.get('type') == 'checks_layer':
-                checks_points_max, checks_points_actual, checks_outputs, output_pass = self._checks_to_object(
-                    result.get('checks'))
-                points_max += checks_points_max
-                points_actual += checks_points_actual
-                output["checks"] = checks_outputs
-                output["status"] = 'PASS' if output_pass else 'FAIL'
+                maximum, earned, checks, output_pass, penalty = self._checks_to_object(result.get('checks'))
+                output["checks"] = checks
             else:
-                points = result.get('points') if result.get('points') is not None else 0
-                points_max += points
-                points_actual += points if result.get('is_success') else 0
-                output["status"] = 'PASS' if result.get('is_success') else 'FAIL'
+                maximum, earned, penalty = self._score_contribution(result)
+                output_pass = result.get('is_success')
+
+            points_max += maximum
+            points_actual += earned
+            total_penalty_percent += penalty
+            output["status"] = 'PASS' if output_pass else 'FAIL'
 
             output["title"] = result.get('title')
             if result.get('message') is not None:
                 output["exception_message"] = str(result.get('message'))
 
             tests.append(output)
-        return tests, points_max, points_actual
+        return tests, points_max, points_actual, total_penalty_percent
 
     @staticmethod
-    def _calculate_score(points_max, points_actual, *, use_praks_fallback):
+    def _calculate_score(points_max, points_actual, *, use_praks_fallback, total_penalty_percent=0):
         if use_praks_fallback:
-            return 100
-        if points_max == 0:
-            return 0
-        return round(100 * points_actual / points_max)
+            base_score = 100
+        elif points_max == 0:
+            base_score = 0
+        else:
+            base_score = 100 * points_actual / points_max
+
+        return round(max(0, base_score - total_penalty_percent))
 
     def to_json(self):
         try:
-            tests, points_max, points_actual = self._results_to_object()
+            tests, points_max, points_actual, penalty_percent = self._results_to_object()
             use_praks_fallback = bool(tests) and points_max == 0 and points_actual == 0
             score = self._calculate_score(
                 points_max,
                 points_actual,
                 use_praks_fallback=use_praks_fallback,
+                total_penalty_percent=penalty_percent,
             )
 
             if points_max != 0 or use_praks_fallback:

@@ -11,7 +11,8 @@ class DataTest(TestDefinition):
 
     def __init__(self, name, title=None, column_name=None, should_exist=True, where=None, join=None, description=None,
                  expected_value=None, expected_value_query=None, isView=False, column_resolvers=None,
-                 custom_feedback=None, llm_check=False, allow_extra_values=False, check_order=False, debug=None, points=0):
+                 custom_feedback=None, llm_check=False, allow_extra_values=False, check_order=False,
+                 debug=None, points=0, penalty_percent=0):
 
         if column_name is not None and not isinstance(column_name, str):
             raise Exception('Parameter "column_name" must be a string')
@@ -71,6 +72,7 @@ class DataTest(TestDefinition):
             expected_value_query=expected_value_query,
             llm_check=llm_check,
             debug=debug,
+            penalty_percent=penalty_percent
         )
 
         self.column_name = column_name

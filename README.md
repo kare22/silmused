@@ -52,6 +52,7 @@
    * [Output Format](#output-format)
       + [JSON Structure](#json-structure)
       + [Points Calculation](#points-calculation)
+        - [Percentage Penalties](#percentage-penalties)
       + [Feedback System](#feedback-system)
       + [Result Structure](#result-structure)
    * [Translation System](#translation-system)
@@ -484,7 +485,8 @@ All test classes inherit common parameters from `TestDefinition`. The following 
 | Parameter                           | Type        | Default | Required | Applies to | Description |
 |-------------------------------------|-------------|---------|----------|------------|-------------|
 | `name`                              | string      | -       | **Yes** | All tests | Table/view/function/procedure/trigger/index name. Use lowercase names unless the underlying SQL object was created with quoted case-sensitive identifiers. |
-| `points`                            | int/float   | `0`     | No | All tests | Points awarded for this test. |
+| `points`                            | int/float   | `0`     | No | All tests | Nonnegative points awarded when the test passes. |
+| `penalty_percent`                   | int/float   | `0`     | No | All tests | Percentage points deducted from the grade out of 100 when the test fails. Accepts 0 to 100. A positive penalty requires `points=0`. |
 | `title`                             | string      | `None`  | No | All tests | Test description shown in feedback. |
 | `column_name`                       | string/list | `None`  | No | Varies by test | Column name(s) to test. `DataTest`, `ViewDataTest`, and `QueryDataTest` accept a string only; structure tests (`StructureTest`, `ViewStructureTest`, `QueryStructureTest`) also accept lists. |
 | `should_exist`                      | boolean     | `True`  | No | Most tests | Whether the tested result should exist. For `elements`, `True` means required elements and `False` means banned elements. |
@@ -937,9 +939,36 @@ Results are returned as JSON in OK_V3 format:
 
 ### Points Calculation
 
-- Points are calculated as: `(earned_points / total_points) * 100`
-- If all tests have 0 points, the system treats it as a pass/fail test (100% if all pass, 0% if any fail)
-- Final score is rounded to nearest integer
+The base score is `100 * earned_points / total_points`. The total includes the points available from regular tests, and the earned points come from the regular tests that pass. If the run contains test results and both point totals are zero, the base score is 100. An empty run scores 0. Silmused rounds the final score to the nearest integer after applying any penalties.
+
+#### Percentage Penalties
+
+Set `points=0` and `penalty_percent=10` to deduct 10 percentage points from the grade out of 100 when a test fails. A passing penalty test has no effect on the score. Penalty tests leave the regular point totals unchanged, whether they run on their own or inside a `ChecksLayer`.
+
+```python
+from silmused import StructureTest
+from silmused.ChecksLayer import ChecksLayer
+
+tests = [
+    StructureTest(name='users', title='Users table exists', points=80),
+    StructureTest(name='profiles', title='Profiles table exists', points=20),
+    StructureTest(
+        name='users', column_name='email', title='Email column exists',
+        points=0, penalty_percent=10,
+    ),
+    ChecksLayer(
+        title='Timestamp checks',
+        tests=[
+            StructureTest(
+                name='users', column_name='created_at', title='Created-at column exists',
+                points=0, penalty_percent=20,
+            ),
+        ],
+    ),
+]
+```
+
+Silmused adds the percentage points from all failed penalty tests and subtracts that total from the base score, with a minimum final score of 0. If the student earns 80 regular points in this example, the final score is 70 when only the 10-point penalty applies, 60 when only the 20-point penalty applies, and 50 when both apply (`80 - 10 - 20`). An assignment with a regular maximum of 120 uses the same deduction after scaling the grade to 100.
 
 ### Feedback System
 

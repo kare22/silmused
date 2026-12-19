@@ -8,15 +8,23 @@ class TestDefinition:
     def __init__(self, name, points, title='', where=None, join=None, column_name=None, should_exist=True, query='',
                  description=None, arguments=None, expected_value=None, expected_character_maximum_length=None,
                  expected_type=None, expected_count=None, pre_query=None, after_query=None, custom_feedback=None,
-                 elements=None, column_name_fallback=None, expected_value_query=None, llm_check=None, debug=None):
+                 elements=None, column_name_fallback=None, expected_value_query=None, llm_check=None, debug=None, penalty_percent=0):
         if arguments is not None:
             if not isinstance(arguments, list):
                 raise Exception('Parameter "arguments" must be a list')
             if len(arguments) == 0:
                 raise Exception('Parameter "arguments" cannot be an empty list')
 
-        if not isinstance(points, int) and not isinstance(points, float):
+        if not isinstance(points, (int,float)) or points < 0:
             raise Exception('Parameter "points" must be either an integer or a float')
+
+        if ( isinstance(penalty_percent, bool)
+                or not isinstance(penalty_percent, (int, float))
+                or not 0 <= penalty_percent <= 100 ):
+            raise ValueError("penalty_percent must be a number from 0 to 100")
+
+        if penalty_percent > 0 and points != 0:
+            raise ValueError("A penalty test must have points=0")
 
         if expected_value is not None and expected_count is not None:
             raise Exception('Both expected_value and check_count cannot be specified in a single test')
@@ -43,6 +51,7 @@ class TestDefinition:
         self.expected_value_query = expected_value_query
         self.llm_check = llm_check
         self.debug = debug.upper() if debug is not None else debug
+        self.penalty_percent=penalty_percent
 
     def query_builder(self, query):
         query_builder = query
@@ -123,6 +132,7 @@ class TestDefinition:
             'is_success': is_success,
             'message': message_statement,
             'points': points if points is not None else self.points,
+            'penalty_percent': self.penalty_percent,
             'description': self.description,
             'query': self.query,
             'pre_query': self.pre_query,

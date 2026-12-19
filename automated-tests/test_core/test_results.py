@@ -1,8 +1,10 @@
+import json
 from unittest.mock import Mock
 
 import pytest
 
 from silmused.Results import Results
+from silmused.tests.StructureTest import StructureTest
 
 
 class TestResults:
@@ -79,9 +81,10 @@ class TestResults:
             {'type': 'execution', 'message': 'Success'}
         ]
 
-        points_max, points_actual, outputs, output_pass = results._checks_to_object(checks)
+        points_max, points_actual, outputs, output_pass, penalty = results._checks_to_object(checks)
         assert points_max == 0
         assert points_actual == 0
+        assert penalty == 0
         assert len(outputs) == 0
 
     def test_checks_to_object_message_type(self, results):
@@ -91,7 +94,8 @@ class TestResults:
             {'type': 'message', 'message': 'Section Title'}
         ]
 
-        points_max, points_actual, outputs, output_pass = results._checks_to_object(checks)
+        points_max, points_actual, outputs, output_pass, penalty = results._checks_to_object(checks)
+        assert penalty == 0
         assert len(outputs) == 1
         assert outputs[0]['title'] == 'Section Title'
         assert outputs[0]['status'] == 'PASS'
@@ -108,9 +112,10 @@ class TestResults:
             }
         ]
 
-        points_max, points_actual, outputs, output_pass = results._checks_to_object(checks)
+        points_max, points_actual, outputs, output_pass, penalty = results._checks_to_object(checks)
         assert points_max == 10
         assert points_actual == 10
+        assert penalty == 0
         assert output_pass is True
         assert outputs[0]['status'] == 'PASS'
         assert outputs[0]['title'] == 'Test check'
@@ -130,9 +135,10 @@ class TestResults:
             }
         ]
 
-        points_max, points_actual, outputs, output_pass = results._checks_to_object(checks)
+        points_max, points_actual, outputs, output_pass, penalty = results._checks_to_object(checks)
         assert points_max == 10
         assert points_actual == 0
+        assert penalty == 0
         assert output_pass is False
         assert outputs[0]['status'] == 'FAIL'
         assert 'feedback' in outputs[0]
@@ -149,12 +155,13 @@ class TestResults:
             }
         ]
 
-        tests, points_max, points_actual = results._results_to_object()
+        tests, points_max, points_actual, penalty = results._results_to_object()
         assert len(tests) == 1
         assert tests[0]['title'] == 'Test Group'
         assert 'checks' in tests[0]
         assert points_max == 10
         assert points_actual == 10
+        assert penalty == 0
 
     def test_results_to_object_with_message_type(self, results):
         """Test _results_to_object with message type."""
@@ -162,7 +169,68 @@ class TestResults:
             {'type': 'message', 'message': 'Section Title'}
         ]
 
-        tests, points_max, points_actual = results._results_to_object()
+        tests, points_max, points_actual, penalty = results._results_to_object()
         assert len(tests) == 1
         assert tests[0]['title'] == 'Section Title'
         assert tests[0]['status'] == 'PASS'
+        assert penalty == 0
+
+    @pytest.mark.ci
+    @pytest.mark.parametrize("grouped", [False, True], ids=["standalone", "grouped"])
+    @pytest.mark.parametrize("passed, expected_score", [(True, 17), (False, 7)], ids=["pass", "fail"])
+    def test_percentage_penalty_preserves_regular_point_weights(
+        self, results, grouped, passed, expected_score
+    ):
+        penalty_test = StructureTest(name='users', points=0, penalty_percent=10)
+        outcome = penalty_test.response(
+            passed, message_failure={'test_type': 'test', 'test_key': 'penalty_failed'}
+        )
+        if grouped:
+            outcome = {'type': 'checks_layer', 'title': 'Penalty checks', 'checks': [outcome]}
+
+        results.results = [
+            {'points': 20, 'is_success': True},
+            {'points': 100, 'is_success': False},
+            outcome,
+        ]
+        results.translator.translate.return_value = 'Failed penalty check'
+
+        report = json.loads(results.to_json())
+
+        assert report['points'] == expected_score
+        penalty_output = report['tests'][-1]
+        assert penalty_output['status'] == ('PASS' if passed else 'FAIL')
+        if grouped:
+            assert penalty_output['checks'][0]['status'] == penalty_output['status']
+
+    @pytest.mark.ci
+    @pytest.mark.parametrize(
+        "standalone_percent, grouped_percent, expected_score",
+        [(10, 20, 50), (50, 40, 0), (70, 50, 0)],
+        ids=["additive", "above_base_score", "above_100_percentage_points"],
+    )
+    def test_percentage_penalties_add_across_standalone_and_grouped_checks(
+        self, results, standalone_percent, grouped_percent, expected_score
+    ):
+        results.results = [
+            {'points': 80, 'is_success': True},
+            {'points': 20, 'is_success': False},
+            {'points': 0, 'is_success': False, 'penalty_percent': standalone_percent},
+            {
+                'type': 'checks_layer',
+                'title': 'Penalty checks',
+                'checks': [
+                    {
+                        'points': 0,
+                        'is_success': False,
+                        'penalty_percent': grouped_percent,
+                        'message': {'test_type': 'test', 'test_key': 'penalty_failed'},
+                    },
+                ],
+            },
+        ]
+        results.translator.translate.return_value = 'Failed penalty check'
+
+        report = json.loads(results.to_json())
+
+        assert report['points'] == expected_score
